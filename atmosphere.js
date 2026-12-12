@@ -28,7 +28,7 @@ export function weather(sky, sea, random) {
  void main(){
  vec3 r=normalize(v);
  float h=max(.0,r.y);
- vec3 sun=normalize(vec3(.78,.42,.46));
+ vec3 sun=normalize(vec3(.78,.49,.46));
  float s=max(0.,dot(r,sun));
  vec2 uv=r.xz*3./(h+.06)+vec2(.008*time,0.);
  float clouds=smoothstep(.51,.76,f(uv+.65*f(uv*2.)))*smoothstep(.0,.12,h);
@@ -41,7 +41,12 @@ export function weather(sky, sea, random) {
  c=mix(c,gold,dusk);
  vec2 starCell=r.xy*183.;
  float stars=step(.979,n(floor(starCell)+.5))*(1.-smoothstep(.0,.24,length(fract(starCell)-.5)))*smoothstep(.05,.28,h);
- c=mix(c,vec3(.009,.02,.061)+clouds*.018+stars*.9+pow(s,1800.),night);
+ float moon=max(0.,dot(r,normalize(vec3(-.32,.475,-.82))));
+ float disc=smoothstep(.99941,.99956,moon);
+ vec3 midnight=mix(vec3(.066,.108,.174),vec3(.005,.011,.042),smoothstep(0.,.58,h));
+ midnight+=vec3(.38,.57,1.)*(pow(moon,46.)*.18+pow(moon,580.)*.23);
+ midnight+=disc*vec3(.98,.94,.81)+stars*.93*(1.-disc);
+ c=mix(c,mix(midnight,vec3(.058,.08,.135),clouds*.71),night);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`;
@@ -59,14 +64,17 @@ export function weather(sky, sea, random) {
  float depth=smoothstep(1.,32.,length(p-vec2(0.,-13.)));
  float a=f(p*vec2(1.7,5.)+vec2(t,-t))+f(p*3.-vec2(.3*t,t))-1.;
  float b=f(p*vec2(3.,6.)-t*.6)-.5;
- vec3 normal=normalize(vec3(.32*a,1.,.48*b));
+ // Broad swells carry short ripples. Fade fine detail near the horizon.
+ float ripple=1.-smoothstep(14.,78.,distance(v,cameraPosition));
+ vec2 swell=vec2(sin(dot(p,vec2(.6,1.1))+t*.71),sin(dot(p,vec2(1.3,-.73))+t));
+ vec3 normal=normalize(vec3((.22+.08*ripple)*a+.039*swell.x,1.,(.14+.27*ripple)*b+.048*swell.y));
  vec3 ref=reflect(-ray,normal);
  float froth=smoothstep(.75,.9,f(p*2.+a));
  float fresnel=pow(1.-clamp(dot(ray,normal),.0,1.),3.);
  vec3 c=mix(vec3(.011,.57,.51),vec3(.004,.155,.32),depth);
  c=mix(c,vec3(.55,.79,.96),fresnel*.82)+.09*a+froth*.12;
- c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.42,.46)))),180.);
- c+=.6*smoothstep(.39,.51,b+a*.33);
+ c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.49,.46)))),180.);
+ c+=.47*ripple*smoothstep(.39,.51,b+a*.33);
  // Reuse the wave field to break the foam into irregular bands along
  // the stone quays. No reflection camera or additional texture lookups.
  if(abs(p.x)<40.&&p.y<5.&&p.y> -53.){
@@ -92,7 +100,24 @@ export function weather(sky, sea, random) {
  c=mix(c,vec3(.36,.61,.83),smoothstep(45.,139.,distance(v,cameraPosition)));
  float shine=pow(max(0.,dot(ref,normalize(vec3(.83,.19,.63)))),125.);
  c=mix(c,c*vec3(.4,.25,.43)+vec3(.9,.25,.05)*(fresnel*.68+shine*1.4),dusk);
- c*=mix(1.,.072,night);
+ // Approximate the launch reflection by projecting the reflected ray
+ // onto three horizontal slices of the moving hull and wheelhouse.
+ if(dot(local,local)<289.&&ref.y>.01){
+   vec2 slope=ref.xz/ref.y;
+   vec2 crossAxis=vec2(cutter.w,-cutter.z);
+   vec2 hull=local+slope*.46;
+   float u=dot(hull,cutter.zw);
+   float shape=1.-smoothstep(1.,1.45,abs(dot(hull,crossAxis))+.062*u*u);
+   vec2 cabin=local+slope*1.45-cutter.zw*.82;
+   float upper=1.-smoothstep(.91,1.36,max(abs(dot(cabin,cutter.zw)),abs(dot(cabin,crossAxis))));
+   vec2 mast=local+slope*2.67-cutter.zw*.75;
+   float spar=1.-smoothstep(.09,.23,length(mast));
+   c=mix(c,vec3(.24,.25,.21),upper*.62);
+   c=mix(c,vec3(.013,.078,.075),max(shape*.86,spar*.58));
+ }
+ c*=mix(1.,.083,night);
+ float silver=max(0.,dot(ref,normalize(vec3(-.32,.475,-.82))));
+ c+=night*vec3(.62,.79,1.)*(pow(silver,154.)*.86+pow(silver,19.)*.069);
  if(abs(p.x)<6.&&abs(p.y-6.)<10.){
    vec2 post=vec2(sign(p.x)*1.78,clamp(floor(p.y/6.+.5),0.,2.)*6.);
    vec2 delta=p-post;
@@ -159,6 +184,34 @@ export function lanterns(scene, texture) {
     emissive: 0xffaf51,
     emissiveIntensity: 0.035,
   });
+  // Subtle differences in brightness between panes, with darker edges
+  // where the frame interrupts the light.
+  glass.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 paneUV;varying float paneLight;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+    #include <begin_vertex>
+    paneUV=uv;
+    paneLight=.94;
+    #ifdef USE_INSTANCING
+    paneLight=.58+.42*fract(dot(instanceMatrix[3].xyz,vec3(.73,.64,.207)));
+    #endif
+    `,
+      );
+    shader.fragmentShader =
+      "varying vec2 paneUV;varying float paneLight;\n" +
+      shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `
+    #include <emissivemap_fragment>
+    vec2 edge=min(paneUV,1.-paneUV);
+    float pane=.51+.49*smoothstep(0.,.127,min(edge.x,edge.y));
+    totalEmissiveRadiance*=pane*paneLight*(.71+.56*paneUV.y);
+    `,
+      );
+  };
   // Offset towards the camera to keep the glow centred on the lamp at any angle.
   halo.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
@@ -166,7 +219,9 @@ export function lanterns(scene, texture) {
       "mvPosition.xyz-=normalize(mvPosition.xyz)*min(.18,length(mvPosition.xyz)*.12); gl_Position = projectionMatrix * mvPosition;",
     );
   };
+  const pools = [];
   function add(x, y, z, width) {
+    if (y < 5) pools.push([x, z, Math.min(4.9, y * 1.41)]);
     const sprite = new T.Sprite(halo);
     sprite.scale.setScalar(width);
     sprite.position.set(x, y, z);
@@ -190,6 +245,7 @@ export function lanterns(scene, texture) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     add,
+    pools,
     glass,
     update(t, dusk, night, above) {
       halo.opacity = night ? 0.97 : dusk ? 0.72 : 0.12;

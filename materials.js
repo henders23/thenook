@@ -90,7 +90,7 @@ export function materials() {
 
 // A soft, static occlusion mask anchors walls and props to the ground.
 // One lookup on the quay and floorboards covers the entire island.
-export function contactShadows(walls, materials) {
+export function contactShadows(walls, materials, lamps, trees) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext("2d");
@@ -108,12 +108,39 @@ export function contactShadows(walls, materials) {
     ctx.shadowBlur = 4;
     ctx.fillRect(u - a, v - b, 2 * a, 2 * b);
   }
+  // Pack canopy shade and lamp falloff in the ground mask. The green
+  // channel loses light under lamps, leaving red minus green as intensity.
+  ctx.shadowBlur = 0;
+  for (const [x, , z, h] of trees) {
+    const u = (x + 29.52) * 16,
+      v = (z + 48.64) * 16,
+      r = h * 7;
+    const shade = ctx.createRadialGradient(u, v, 0, u, v, r);
+    shade.addColorStop(0, "#1515158c");
+    shade.addColorStop(1, "#15151500");
+    ctx.fillStyle = shade;
+    ctx.fillRect(u - r, v - r, 2 * r, 2 * r);
+  }
+  ctx.globalCompositeOperation = "multiply";
+  for (const [x, z, radius] of lamps) {
+    const u = (x + 30) * 16,
+      v = (z + 49) * 16,
+      r = radius * 16;
+    const pool = ctx.createRadialGradient(u, v, 0, u, v, r);
+    pool.addColorStop(0, "#ff0000");
+    pool.addColorStop(0.4, "#ff000081");
+    pool.addColorStop(1, "#ff000000");
+    ctx.fillStyle = pool;
+    ctx.fillRect(u - r, v - r, 2 * r, 2 * r);
+  }
+  const warmth = { value: 0 };
   const mask = new T.CanvasTexture(canvas);
   mask.flipY = false;
   for (const material of materials) {
     const prior = material.onBeforeCompile;
     material.onBeforeCompile = (shader) => {
       prior(shader);
+      shader.uniforms.warmth = warmth;
       shader.uniforms.occlusion = { value: mask };
       shader.vertexShader =
         "varying vec3 pointWS;\n" +
@@ -128,16 +155,20 @@ export function contactShadows(walls, materials) {
     pointWS=(modelMatrix*qPos).xyz;`,
         );
       shader.fragmentShader =
-        "uniform sampler2D occlusion; varying vec3 pointWS;\n" +
+        "uniform float warmth; uniform sampler2D occlusion; varying vec3 pointWS;\n" +
         shader.fragmentShader.replace(
           "#include <map_fragment>",
           `
     #include <map_fragment>
     float ht=pointWS.y-1.45*smoothstep(35.,37.,-pointWS.z);
-    float ao=texture2D(occlusion,(pointWS.xz+vec2(30.,49.))/64.).r;
+    vec2 shade=texture2D(occlusion,(pointWS.xz+vec2(30.,49.))/64.).rg;
+    float ao=shade.r;
+    float pool=max(0.,shade.r-shade.g)*warmth*(1.-smoothstep(.8,3.9,ht));
+    totalEmissiveRadiance+=vec3(1.,.46,.14)*diffuseColor.rgb*pool;
     diffuseColor.rgb*=mix(ao,1.,smoothstep(0.,.78,ht));
     `,
         );
     };
   }
+  return warmth;
 }

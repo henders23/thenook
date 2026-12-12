@@ -1,3 +1,4 @@
+import { bark } from "./landscape.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import guideFile from "./art/keeper.glb";
@@ -55,6 +56,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
     scene.add(flagship);
     visibility.prop(flagship, 20);
     const oak = tree.getObjectByName("Oak");
+    bark(oak.geometry, oak.material);
     const grove = new T.InstancedMesh(oak.geometry, oak.material, trees.length);
     const o = new T.Object3D();
     trees.forEach(([x, y, z, h], i) => {

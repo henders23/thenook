@@ -1,3 +1,4 @@
+import { landscape, roofline, cupola } from "./landscape.js";
 import { institute } from "./institute.js";
 import { strategy } from "./strategy.js";
 import { study } from "./study.js";
@@ -92,7 +93,7 @@ function runVillage() {
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.00025;
   const sky = new T.Mesh(
-    new T.SphereGeometry(215, 32, 18),
+    new T.SphereGeometry(215, 20, 12),
     new T.ShaderMaterial({
       side: T.BackSide,
       uniforms: { night: { value: 0 } },
@@ -362,7 +363,7 @@ function runVillage() {
           rand() * 3,
         );
       }
-  distantCoast(scene, rand);
+  const coastQuality = distantCoast(scene, rand);
   yacht({ box, cyl, shape, ballGeo, solid, teal, brown, cream });
   function pot(x, z) {
     cyl(x, 0.27, z, 0.56, 0.54, 0.56, 0xb55931);
@@ -431,6 +432,16 @@ function runVillage() {
     box(x, y - 0.94, z, 1.6, 0.12, 0.47, cream);
   }
   const stacks = [];
+  const trimRoof = roofline({
+    box,
+    shape,
+    timber,
+    solid,
+    brick,
+    iron,
+    cream,
+    teal,
+  });
   function house(x, f, w, d, h, name, open = false, col = cream) {
     const z = f - d / 2;
     if (open) {
@@ -554,8 +565,42 @@ function runVillage() {
       }
       box(x + s * w * 0.5, h - 0.1, z, 0.22, 0.25, d + 0.6, brown);
     }
-    for (let j = 0; j < 18; j++)
-      box(x, h + j * w * 0.013, z, w * (1 - j / 18), w * 0.0132, d, col, brick);
+    trimRoof(x, z, w, h, d, col, name);
+    // High casements along the two formerly blank walls facing the square.
+    if (name === "Curious Shop" || name === "Paul’s Study") {
+      const side = x < 0 ? 1 : -1;
+      const edge = x + side * w * 0.5;
+      for (const u of [z - 1.36, z + 1.36]) {
+        box(edge, 2.96, u, 0.16, 2.26, 1.43, cream);
+        box(edge + side * 0.11, 2.96, u, 0.075, 2.056, 1.21, 0x264855);
+        box(edge + side * 0.17, 2.96, u, 0.052, 2.124, 0.059, cream);
+        for (const y of [2.596, 3.361])
+          box(edge + side * 0.17, y, u, 0.053, 0.048, 1.22, cream);
+        box(edge + side * 0.133, 1.824, u, 0.443, 0.139, 1.685, cream, brick);
+        for (const d of [-1, 1]) {
+          box(
+            edge + side * 0.083,
+            2.96,
+            u + d * 0.951,
+            0.135,
+            2.132,
+            0.391,
+            teal,
+            timber,
+          );
+          for (const y of [2.192, 3.702])
+            box(
+              edge + side * 0.151,
+              y,
+              u + d * 0.951,
+              0.038,
+              0.059,
+              0.397,
+              iron,
+            );
+        }
+      }
+    }
     if (open) {
       for (let side of [-1, 1]) {
         for (let j = 0; j < 4; j++)
@@ -642,8 +687,12 @@ function runVillage() {
     if (name)
       sign(
         x,
-        name === "Workshop" ? 3.46 : name === "Institute" ? 3.72 : h - 0.49,
-        name === "Workshop" ? -3.37 : f + 0.29,
+        name === "Workshop" ? 3.46 : name === "Institute" ? 3.924 : h - 0.49,
+        name === "Workshop"
+          ? -3.37
+          : name === "Institute"
+            ? f + 0.56
+            : f + 0.29,
         name,
         Math.min(w * 0.55, 3),
       );
@@ -784,7 +833,19 @@ function runVillage() {
   house(0, -29, 10, 6, 5, "Institute");
   cyl(0, 6.18, -32, 7.94, 2.45, 7.94, cream, brick);
   shape(ballGeo, 0, 7.36, -32, 8.26, 5.96, 8.26, 0x4e9286);
-  cyl(0, 10.54, -32, 0.77, 1.25, 0.77, gold);
+  cupola({
+    box,
+    cyl,
+    shape,
+    scene,
+    solid,
+    glow,
+    brick,
+    cream,
+    teal,
+    iron,
+    lights,
+  });
   for (let x of [-19, -11, 10]) house(x, -30, 7, 5, 4.4, "");
   for (let i of [-1, 1]) cyl(-14 + i * 2.5, 3, -41, 3, 6, 3, cream, brick);
   box(-14, 1.9, -41, 4, 3.8, 1, cream, brick);
@@ -948,49 +1009,20 @@ function runVillage() {
       }
     }
   }
-  // A garden path along the ridge, with an open aisle to the bench
-  for (let [x, z, w, d] of [
-    [-5.85, -41.99, 7.5, 9.96],
-    [4.9, -41.99, 9.6, 9.96],
-    [-1, -45, 2.2, 3],
-  ]) {
-    box(x, 0.004, z, w, 0.026, d, 0x849144);
-    for (let i = 0; i < 160; i++) {
-      let u = x + (rand() - 0.5) * w,
-        v = z + (rand() - 0.5) * d;
-      leaf(
-        u,
-        0.035,
-        v,
-        0.35 + rand() * 0.35,
-        0.12,
-        0.35,
-        pick([0x758330, 0xa4a847, 0x6a793d]),
-      );
-      if (i % 4 === 0)
-        leaf(
-          u,
-          0.17,
-          v,
-          0.13,
-          0.21,
-          0.13,
-          pick([0xffd754, 0xffe8ec, 0xbd75f2]),
-        );
-    }
-  }
+  const updateLandscape = landscape(scene, trees, oakLeaves);
+  // Fruit clusters on a shared low-poly mesh.
   for (let x = -7; x <= 5; x += 4)
     for (let z of [-38, -45])
       for (let i = 0; i < 19; i++) {
-        let a = rand() * pi * 2;
-        cyl(
-          x + 1.58 * cos(a),
-          2.64 + rand() * 0.68,
-          z + 1.58 * sin(a),
-          0.145,
-          0.17,
-          0.145,
-          0xff9019,
+        const a = i * 2.4;
+        leaf(
+          x + 1.51 * cos(a),
+          2.98 + 0.36 * sin(i * 1.77),
+          z + 1.51 * sin(a),
+          0.143,
+          0.164,
+          0.143,
+          0xf3911c,
         );
       }
   // A dedicated game at each table, and an unobstructed path to the inn
@@ -1129,9 +1161,6 @@ function runVillage() {
     box(4.09 * cos(b), 6.35, -32 + 4.09 * sin(b), 0.048, 1.5, 0.048, cream);
   }
 
-  for (let i of [-1, 1])
-    box(i * 1.18, 1.54, -28.76, 0.32, 3.08, 0.32, cream, brick);
-  box(0, 3.1, -28.53, 2.94, 0.28, 1.18, cream);
   cyl(0, 4.78, -28.87, 0.94, 0.2, 0.94, gold, solid, 0, 0, pi / 2);
   cyl(0, 4.78, -28.73, 0.79, 0.1, 0.79, cream, solid, 0, 0, pi / 2);
   box(0, 4.93, -28.66, 0.04, 0.33, 0.03, iron);
@@ -1200,6 +1229,8 @@ function runVillage() {
     [6, -7],
     [0, 1],
     [0, -8.6],
+    [0, -27.8],
+    [0, -19.35],
     [-5, -3],
     [5, -3],
     [28, -20],
@@ -1232,6 +1263,7 @@ function runVillage() {
     sprig,
     foliage,
     outerRock,
+    oakLeaves,
     rocks,
   });
   lane({
@@ -1253,7 +1285,12 @@ function runVillage() {
     models.flagship,
     items.find((i) => i.id === "g-broadside"),
   );
-  contactShadows(walls, [timber, paving, brick]);
+  const warmth = contactShadows(
+    walls,
+    [timber, paving, brick],
+    lights.pools,
+    trees,
+  );
   flush();
   const panel = $("panel"),
     content = $("content"),
@@ -1407,15 +1444,28 @@ function runVillage() {
   function setLighting(phase) {
     dusk = phase === 1;
     night = phase === 2;
+    warmth.value = night ? 0.97 : dusk ? 0.31 : 0;
     sky.material.uniforms.dusk.value = sea.material.uniforms.dusk.value = +dusk;
-    sun.position.set(28, dusk ? 7 : 19, 14);
+    const direction = night
+      ? [-0.32, 0.475, -0.82]
+      : dusk
+        ? [0.83, 0.19, 0.63]
+        : [0.78, 0.49, 0.46];
+    sun.position
+      .set(...direction)
+      .normalize()
+      .multiplyScalar(48)
+      .add(sun.target.position);
+    skyLight.color.set(night ? 0x8399e0 : dusk ? 0xffddd0 : 0xc8e5ff);
+    skyLight.groundColor.set(night ? 0x625b81 : dusk ? 0xe6af91 : 0xfad6a2);
+    scene.fog.density = night ? 0.013 : dusk ? 0.009 : 0.0075;
     renderer.shadowMap.needsUpdate = true;
 
     sky.material.uniforms.night.value = sea.material.uniforms.night.value =
       +night;
-    sun.intensity = night ? 0.55 : dusk ? 2.5 : 2.95;
+    sun.intensity = night ? 0.85 : dusk ? 2.41 : 2.7;
     sun.color.set(night ? 0x779aff : dusk ? 0xffa15c : 0xffe1ae);
-    skyLight.intensity = night ? 0.48 : dusk ? 0.82 : 1.18;
+    skyLight.intensity = night ? 0.74 : dusk ? 1.04 : 1.23;
     scene.fog.color.set(night ? 0x12233e : dusk ? 0xff9c66 : 0xffebd4);
     $("light").textContent = night ? "☀" : dusk ? "☾" : "◒";
     $("light").title = $("light").ariaLabel = night
@@ -1766,6 +1816,7 @@ function runVillage() {
     ? "Drag to look · Joystick to walk"
     : "WASD to walk  ·  Drag to look  ·  Tap the ground to move";
   function configure() {
+    coastQuality(quality.level);
     const config = quality.preset;
     resize();
     if (sun.shadow.map) {
@@ -1924,6 +1975,7 @@ function runVillage() {
         m.visible =
           m.position.distanceToSquared(p) <
           (quality.level === 0 ? 16 : 38) ** 2;
+    updateLandscape(t, p, quality.level);
     updateBay(panel.open ? 0 : dt, quality.level, night, cam);
     visibilitySet.refresh(p, quality.level, scoping);
     renderer.render(scene, cam);

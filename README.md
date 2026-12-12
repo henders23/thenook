@@ -74,3 +74,9 @@ Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The
 - `host.js` handles Paul’s welcome and guided stops. The portraits and shoulder animation use the Hideaway’s illustrated guide assets and styling under `art/Hideaway-LICENSE.txt`. The 3D version is newly modelled in `art/model.mjs` and exported as `keeper.glb`.
 - `market.js` adds Mara, her cart and four rotating collections drawn from the linked projects. Keep the shelf indices in sync with items.json.
 - `bay.js` animates the launch, flock and chimney smoke. Light uses three birds and skips smoke. Reduced motion freezes the new ambient movement and disables the greeting animation.
+
+## Coastal scenery
+
+- `landscape.js` builds the orchard floor, paths, instanced grasses and flowers, limestone headlands and architectural details. The foliage breeze respects reduced motion.
+- `headland.js` uses fewer triangles for the distant hills in Light and Balanced modes. Check the skyline from the lighthouse when changing the terrain.
+- `atmosphere.js` and `main.js` coordinate sky, sea and lighting across day, sunset and night. The cutter reflection is an approximation in the water shader, avoiding a second scene render.

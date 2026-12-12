@@ -34,6 +34,7 @@ export function headland({
   sprig,
   foliage,
   outerRock,
+  oakLeaves,
   rocks,
 }) {
   const angle = (2 * PI * flights) / steps;
@@ -175,8 +176,8 @@ export function headland({
         0.9,
         0.82,
         1,
-        j % 2 ? 0x658235 : 0x939b3e,
-        foliage,
+        j % 2 ? 0x97bd68 : 0xc5df91,
+        oakLeaves,
         rand() * 2,
         rand() * 2,
       );
@@ -230,8 +231,8 @@ export function headland({
           r * 1.35,
           2.35,
           1,
-          0x537833,
-          foliage,
+          0x96b46b,
+          oakLeaves,
           0.1,
           k * 0.81,
         );
@@ -554,12 +555,33 @@ export function distantCoast(scene, rand) {
   }
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  scene.add(
-    new T.Mesh(
-      geo,
-      new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-    ),
+  // Reuse the same sampled silhouette at every setting. A coarser
+  // index grid cuts distant triangles without regenerating the landscape.
+  const coast = new T.Mesh(
+    geo,
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   );
+  scene.add(coast);
+  function simplify(step, rows) {
+    const index = [];
+    for (let k = 1; k < rows.length; k++)
+      for (let i = 0; i < 460; i += step) {
+        const a = rows[k - 1] * 461 + i,
+          b = rows[k] * 461 + i;
+        index.push(a, b, a + step, b, b + step, a + step);
+      }
+    const level = new T.BufferGeometry();
+    for (const [key, attr] of Object.entries(geo.attributes))
+      level.setAttribute(key, attr);
+    level.setIndex(index);
+    return level;
+  }
+  const lods = [
+    simplify(2, [0, 3, 5, 7, 9, 12, 15]),
+    simplify(1, [0, 2, 4, 6, 7, 8, 10, 12, 15]),
+    geo,
+  ];
+  return (level) => (coast.geometry = lods[level]);
 }
 
 export function yacht({ box, cyl, shape, ballGeo, solid, teal, brown, cream }) {
