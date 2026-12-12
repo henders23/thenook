@@ -15,6 +15,12 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 
 Start at the jetty. Paul Hendrie offers a six-stop tour and four shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
 
+## Broadside dry dock
+
+Choose Shipyard on the map. Tap the suspended display or use the action button at the entrance. In the dry dock, drag or press the left and right arrows to orbit. Choose a preset to examine the bridge, hull or engines. Power up lights the six engines. Play Broadside opens the game in a separate tab. Use Escape or the Shipyard button to return to your original position. The seven smaller exhibits and central game directory remain inside the hall.
+
+The dock shares the existing renderer and flagship geometry. Its scenery is built once on first use. The village pauses while the dock is open.
+
 ## Lighthouse
 
 Choose Lighthouse on the map or walk up the ridge. Use the nearby action to take the spiral staircase or jump to the balcony. The 96 steps follow the tower wall. Forward and back control progress. On touchscreens you can also tap once to walk automatically and tap again to stop. The stair options let you finish or leave at any point.
@@ -28,6 +34,8 @@ The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the
 ## Scene modules
 
 - `main.js` builds the island, handles navigation, lighting and the project directory.
+- `dock.js` creates the inspection hall, lighting and camera controls.
+- `lane.js` adds the waterfront stonework, windows, planted galleries and street lighting.
 - `interiors.js` places furniture, collision footprints and exhibit prompts.
 - `life.js` animates the dinghies and Pip, and creates the optional soundscape.
 - `atmosphere.js` provides the foliage, sky, sea, lanterns and lighthouse beam.

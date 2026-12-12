@@ -9,7 +9,8 @@ import canopy from "./canopy.webp";
 export function collection(scene, ship, trees, foliage, visibility) {
   const loader = new GLTFLoader();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let head,
+  let display,
+    head,
     arm,
     elapsed = 0,
     wave = 0,
@@ -49,6 +50,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
     arm = guide.getObjectByName("Greeting");
     ship.add(scout);
     visibility.prop(ship, 15);
+    display = flagship;
     flagship.position.set(-18, 3.58, -23);
     scene.add(flagship);
     visibility.prop(flagship, 20);
@@ -66,6 +68,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
     scene.add(grove);
   });
   return {
+    flagship: () => display,
     ready,
     update(dt, p) {
       if (still) return;

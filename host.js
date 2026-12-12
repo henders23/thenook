@@ -16,7 +16,7 @@ export function host({ show, arrive, places, canvas, stick }) {
     [
       4,
       "Shipyard",
-      "I’ve filled this hangar with space games. Each plinth opens a different one. Start with Broadside if you fancy commanding a fleet.",
+      "Tap the suspended ship to visit Broadside’s dry dock. Try powering up the engines, then explore the seven games on the plinths.",
     ],
     [
       5,

@@ -50,6 +50,9 @@ export function weather(sky, sea, random) {
     common +
     `
  uniform vec4 cutter;
+ float coast(vec2 p,vec2 centre,vec2 radius){
+   return length(max(abs(p-centre)-radius,vec2(0.)));
+ }
  void main(){
  vec3 ray=normalize(cameraPosition-v);
  vec2 p=v.xz;float t=time*.55;
@@ -64,6 +67,18 @@ export function weather(sky, sea, random) {
  c=mix(c,vec3(.55,.79,.96),fresnel*.82)+.09*a+froth*.12;
  c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.42,.46)))),180.);
  c+=.6*smoothstep(.39,.51,b+a*.33);
+ // Reuse the wave field to break the foam into irregular bands along
+ // the stone quays. No reflection camera or additional texture lookups.
+ if(abs(p.x)<40.&&p.y<5.&&p.y> -53.){
+   float shore=min(coast(p,vec2(0.,-9.),vec2(11.5,9.)),coast(p,vec2(-5.,-25.),vec2(21.5,11.)));
+   shore=min(shore,coast(p,vec2(28.,-22.),vec2(7.)));
+   shore=min(shore,coast(p,vec2(0.,-40.),vec2(17.5,7.)));
+   float line=shore+.49*a+.23*b+.18*sin(t*3.1+p.x*.64+p.y*.72);
+   float crest=(1.-smoothstep(.065,.42,abs(line-1.18)))*smoothstep(-.22,.2,a+b);
+   c=mix(c,vec3(.12,.69,.59),.38*(1.-smoothstep(0.,3.,line)));
+   c=mix(c,vec3(.82,.98,.96),.78*crest);
+   c*=.58+.42*smoothstep(.15,1.02,line);
+ }
  vec2 local=p-cutter.xy;
  if(dot(local,local)<400.){
   float aft=-dot(local,cutter.zw);
@@ -77,7 +92,14 @@ export function weather(sky, sea, random) {
  c=mix(c,vec3(.36,.61,.83),smoothstep(45.,139.,distance(v,cameraPosition)));
  float shine=pow(max(0.,dot(ref,normalize(vec3(.83,.19,.63)))),125.);
  c=mix(c,c*vec3(.4,.25,.43)+vec3(.9,.25,.05)*(fresnel*.68+shine*1.4),dusk);
- gl_FragColor=vec4(c*mix(1.,.072,night),1.);
+ c*=mix(1.,.072,night);
+ if(abs(p.x)<6.&&abs(p.y-6.)<10.){
+   vec2 post=vec2(sign(p.x)*1.78,clamp(floor(p.y/6.+.5),0.,2.)*6.);
+   vec2 delta=p-post;
+   float gleam=dot(normalize(vec3(-delta.x,1.74,-delta.y)),ref);
+   c+=vec3(1.,.47,.12)*(.08+dusk*.6+night)*pow(max(0.,gleam),32.)/(1.+dot(delta,delta)*.28);
+ }
+ gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`;
 }

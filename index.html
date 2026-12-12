@@ -529,6 +529,123 @@
         padding: 7px;
       }
     }
+    body:has(#dock[open]) > :is(header, footer, #askPaul, #stick, #welcome) {
+      visibility: hidden;
+    }
+    #dock {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(
+        #03121fe6,
+        transparent 24%,
+        transparent 65%,
+        #03111ffa 98%
+      );
+      color: #fff8e7;
+      touch-action: none;
+      cursor: grab;
+      overflow: hidden;
+    }
+    #dock::backdrop {
+      background: transparent;
+    }
+    #dock .rail,
+    #dock .deck {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #dock .rail {
+      top: 4%;
+      justify-content: space-between;
+    }
+    #dock .deck {
+      bottom: 4%;
+    }
+    #dock h2 {
+      font: normal clamp(26px, 4vw, 46px) Georgia;
+      margin: 3px 0;
+    }
+    #dock small {
+      color: #ffc078;
+    }
+    #dock p {
+      width: 100%;
+      text-shadow: 0 2px 6px black;
+      margin: 0 0 5px;
+    }
+    #dock .angles {
+      display: flex;
+      gap: 4px;
+    }
+    #dock button,
+    #dock a {
+      font-size: 14px;
+      border: 1px solid #9ab2c480;
+      background: #0b2135ed;
+      color: #eefaff;
+      width: auto;
+      margin: 0;
+      padding: 11px 14px;
+      border-radius: 8px;
+    }
+    #dock button:hover {
+      background: #25445d;
+    }
+    #dock button[aria-pressed="true"] {
+      background: #bcf3ff;
+      color: #132732;
+    }
+    #dock a {
+      margin-left: auto;
+      background: #ffbf6a;
+      color: #102235;
+    }
+    @media (max-width: 790px), (max-height: 500px) {
+      #dock .angles {
+        width: 100%;
+      }
+      #dock .angles button {
+        flex: 1;
+        text-align: center;
+      }
+      #dock button,
+      #dock a {
+        font-size: 12px;
+        padding: 10px 6px;
+      }
+      #dock p {
+        font-size: 13px;
+      }
+      #dock .deck {
+        gap: 5px;
+      }
+      #dock small {
+        letter-spacing: 1px;
+      }
+    }
+    @media (max-height: 480px) {
+      #dock p {
+        display: none;
+      }
+      #dock .angles {
+        width: auto;
+      }
+      #dock .rail {
+        top: 2%;
+      }
+    }
   </style>
   <div id="loading">The Nook<small>Coming ashore…</small></div>
   <canvas id="world"></canvas>
@@ -563,6 +680,21 @@
     <div class="pill" id="hint"></div>
     <button hidden id="action"></button>
   </footer>
+  <dialog id="dock" aria-labelledby="dockTitle">
+    <div class="rail">
+      <div>
+        <small>Shipyard · Dry dock 01</small>
+        <h2 id="dockTitle">Broadside</h2>
+      </div>
+      <button id="leaveDock">← Shipyard</button>
+    </div>
+    <div class="deck">
+      <p aria-live="polite"></p>
+      <div class="angles"></div>
+      <button id="power"></button
+      ><a target="_blank" rel="noopener">Play Broadside ↗</a>
+    </div>
+  </dialog>
   <dialog id="panel">
     <button id="close" aria-label="Close">✕</button>
     <div id="content"></div>

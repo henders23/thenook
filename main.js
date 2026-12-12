@@ -1,3 +1,5 @@
+import { lane } from "./lane.js";
+import { dryDock } from "./dock.js";
 import { host } from "./host.js";
 import { bay } from "./bay.js";
 import { market } from "./market.js";
@@ -1159,6 +1161,7 @@ function runVillage() {
     [-6, -7],
     [6, -7],
     [0, 1],
+    [0, -8.6],
     [-5, -3],
     [5, -3],
     [28, -20],
@@ -1193,7 +1196,23 @@ function runVillage() {
     outerRock,
     rocks,
   });
+  lane({
+    box,
+    shape,
+    sign,
+    sprig,
+    foliage,
+    texture,
+    timber,
+    brick,
+    glow,
+    lights,
+  });
   const models = collection(scene, ship, trees, oakLeaves, visibilitySet);
+  const dock = dryDock(
+    models.flagship,
+    items.find((i) => i.id === "g-broadside"),
+  );
   contactShadows(walls, [timber, paving, brick]);
   flush();
   const panel = $("panel"),
@@ -1370,8 +1389,8 @@ function runVillage() {
     zone(
       x,
       z - 1.1,
-      "Browse · " + name,
-      () => directory(name, shelves[name]),
+      name === "Shipyard" ? "Enter Broadside dry dock" : "Browse · " + name,
+      name === "Shipyard" ? inspectDock : () => directory(name, shelves[name]),
       3.45,
     );
   }
@@ -1505,6 +1524,15 @@ function runVillage() {
     },
     3.8,
   );
+  function inspectDock() {
+    paul.collapse();
+    goal = null;
+    keys.clear();
+    joy.x = joy.y = 0;
+    drag = null;
+    dock.open();
+  }
+  zone(-18, -18.8, "Inspect Broadside", inspectDock, 3.35);
   function interact() {
     const a = active;
     active = null;
@@ -1512,6 +1540,7 @@ function runVillage() {
   }
   $("action").onclick = interact;
   window.onkeydown = (e) => {
+    if (dock.active) return;
     if (e.code === "Escape" && scoping && !panel.open) scope(false);
     if (panel.open || e.target.tagName === "INPUT") return;
     if (scoping && e.code === "BracketLeft") pointScope(bearing - 1);
@@ -1587,6 +1616,15 @@ function runVillage() {
         },
         cam,
       );
+      if (
+        Math.abs(p.x + 18) < 4 &&
+        p.z <= -13 &&
+        p.z >= -27.6 &&
+        ray.intersectObject(models.flagship(), true).length
+      ) {
+        inspectDock();
+        return;
+      }
       const v = ray.ray.direction.y < 0.1;
       const targets = [
         [-4, 1.39, -6.74, 0.45, "Try Speakathon"],
@@ -1735,6 +1773,11 @@ function runVillage() {
     }
     const dt = Math.min(0.05, (t - last) / 1000);
     last = t;
+    if (dock.active) {
+      dock.render(renderer, dt);
+      requestAnimationFrame(loop);
+      return;
+    }
     move(dt);
     lights.update(t, dusk, night, p.y > 10);
     models.update(dt, p);
