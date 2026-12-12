@@ -11,7 +11,7 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 - Walk with WASD, or use up/down and turn with left/right. Hold Shift to move faster. Drag to look. Tap the ground to move in a straight line until blocked.
 - On touchscreens use the lower-left joystick and drag elsewhere to look.
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
-- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The note toggles optional synthesised harbour and fireplace sounds.
+- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles village sounds. Use the gear icon to adjust volume.
 
 Start at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
 
@@ -53,7 +53,7 @@ The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the
 - `dock.js` creates the inspection hall, lighting and camera controls.
 - `lane.js` adds the waterfront stonework, windows, planted galleries and street lighting.
 - `interiors.js` places furniture, collision footprints and exhibit prompts.
-- `life.js` animates the dinghies and Pip, and creates the optional soundscape.
+- `life.js` animates the dinghies and Pip.
 - `atmosphere.js` provides the foliage, sky, sea, lanterns and lighthouse beam.
 - `headland.js` builds the spiral staircase, lookout, ridge, fort, distant coastline and interactive SVG map.
 - `waterfront.js` builds the belfry, fanlight, workshop canopy and climbing flowers.
@@ -100,3 +100,12 @@ Run `npm run models -- --guide` to rebuild only Paul's `art/keeper.glb`. Keep th
 - The Institute and Schoolhouse share a clock face showing local device time, independent of the lighting setting. Five entrances use automatic sliding panels. Reduced motion keeps them open.
 - The machine on the back right bench in the Workshop has four drive settings. Stopping the gears also stops the workshop chimney. Light mode and reduced motion omit smoke. With reduced motion the gears wait for a manual start.
 - `village.js` owns the doors, clocks, machine, letters and postcard capture. The shipyard entrance stays clear for the suspended display.
+
+## Village sounds
+
+Sound starts off. Enabling it creates the sample bank in the browser using Web Audio. No recordings or network requests are required. Volume is saved locally where available. Leaving the tab or entering a separate exhibit pauses the village mix.
+
+- Walk from the timber jetty across the stone square. Footsteps follow actual movement and soften in the orchard. The lighthouse stairs use timber.
+- In daylight or at sunset, listen for gulls near the water. The school bell rings on approach and on the quarter hour, with a cooldown.
+- Turn near the cart or inn to hear the direction of the wordless chatter. The hearth crackles inside the inn. Start, stop or change the workshop machine's speed to change its ticking.
+- Run `node --test sound.test.js` to check surface selection, night behaviour, bell direction and gear timing.

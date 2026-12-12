@@ -251,8 +251,8 @@ function orrery(scene, visibility, still, show, zone) {
   return {
     root,
     controls,
-    get running() {
-      return speed !== 0;
+    get speed() {
+      return speed;
     },
     update(dt) {
       angle = (angle + dt * speed * 0.82) % (PI * 24);
@@ -486,7 +486,10 @@ export function village({
       doors.update(p, still, level);
       clock();
       machine.update(dt);
-      return machine.running;
+      return machine.speed !== 0;
+    },
+    get speed() {
+      return machine.speed;
     },
     finish(canvas) {
       if (!requested) return;

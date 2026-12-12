@@ -24,7 +24,8 @@ import {
 } from "./headland.js";
 import { waterfront } from "./waterfront.js";
 import { materials, contactShadows } from "./materials.js";
-import { harbour, ambience } from "./life.js";
+import { ambience } from "./sound.js";
+import { harbour } from "./life.js";
 import { furnish } from "./interiors.js";
 import { weather, garden, lanterns } from "./atmosphere.js";
 import * as T from "three";
@@ -49,6 +50,7 @@ function runVillage() {
   let ended = false;
   canvas.addEventListener("webglcontextlost", () => {
     ended = true;
+    sound.dispose();
     window.onresize = window.onkeydown = window.onkeyup = window.onblur = null;
     catalogue(items, "The 3D view stopped. Your projects are available here.");
   });
@@ -1676,6 +1678,7 @@ function runVillage() {
     joy.x = joy.y = 0;
     drag = null;
     room.open();
+    sound.inside(true);
   }
   zone(-18, -18.8, "Inspect Broadside", inspectDock, 3.35);
   function interact() {
@@ -1909,7 +1912,7 @@ function runVillage() {
       high: "Sharper textures and longer sightlines.",
     };
     show(
-      "Graphics",
+      "Graphics & sound",
       "<p>Current detail · " +
         quality.preset.name +
         " · " +
@@ -1932,8 +1935,10 @@ function runVillage() {
               notes[m] +
               "</span></button>",
           )
-          .join(""),
+          .join("") +
+        '<label for="volume">Village volume · <output id="volumeValue" for="volume"></output></label><input type="range" min="0" max="100" id="volume"><small>Use the music note to turn sound on or off.</small>',
     );
+    sound.settings($("volume"), $("volumeValue"));
     for (const b of content.querySelectorAll("[data-quality]"))
       b.onclick = () => {
         quality.choose(b.dataset.quality);
@@ -1967,14 +1972,24 @@ function runVillage() {
       requestAnimationFrame(loop);
       return;
     }
+    sound.inside(false);
     placeGuide();
+    const oldX = p.x,
+      oldZ = p.z,
+      oldClimb = climb;
     move(dt);
+    // Only count displacement caused by walking, never map jumps or telescope changes.
+    const travelled =
+      oldClimb !== null && climb === null
+        ? 0
+        : Math.hypot(p.x - oldX, p.z - oldZ);
+
     lights.update(t, dusk, night, p.y > 10);
     models.update(panel.open ? 0 : dt, p, guideZone, Boolean(paul.stop()));
     locals.update(panel.open ? 0 : dt, p, quality.level);
     life.update(dt, p);
     stall.update(panel.open ? 0 : dt, p);
-    sound(p, yaw);
+
     lightSites.sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p));
     lamps.forEach((lamp, i) => {
       const site = lightSites[i];
@@ -2045,6 +2060,14 @@ function runVillage() {
           (quality.level === 0 ? 16 : 38) ** 2;
     updateLandscape(t, p, quality.level);
     const running = stories.update(panel.open ? 0 : dt, p, quality.level);
+    sound.update(
+      p,
+      yaw,
+      travelled,
+      climb !== null,
+      night,
+      panel.open ? 0 : stories.speed,
+    );
     updateBay(panel.open ? 0 : dt, quality.level, night, cam, running);
     visibilitySet.refresh(p, quality.level, scoping);
     renderer.render(scene, cam);
@@ -2058,6 +2081,7 @@ function runVillage() {
     })
     .catch((error) => {
       console.error(error);
+      sound.dispose();
       catalogue(
         items,
         "The 3D scene could not load. Browse the collection here.",
