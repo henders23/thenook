@@ -214,9 +214,106 @@
         margin-left: 8px;
       }
     }
+    #scope {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle closest-side,
+        transparent 86%,
+        #261c09 88%,
+        #e0b769 89%,
+        #071313f5 90%
+      );
+    }
+    #scope:after {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      content: "+";
+      font: 23px Georgia;
+      transform: translate(-50%, -50%);
+      text-shadow: 0 1px 3px #000;
+    }
+    #plan svg {
+      display: block;
+      width: 100%;
+      max-height: 40dvh;
+    }
+    #stops {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 12px;
+    }
+    #stops button {
+      margin: 0;
+      background: #e9e3d2;
+      color: #113637;
+      font-size: 14px;
+      padding: 7px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 42px;
+    }
+    #stops button:hover,
+    #stops button:focus {
+      background: #d7ceb5;
+    }
+    #stops b {
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      color: white;
+      background: #153f3d;
+      font: 600 12px system-ui;
+      flex-shrink: 0;
+    }
+    #express {
+      background: #95552a;
+    }
+    @media (max-width: 400px) {
+      #panel {
+        padding: 16px;
+      }
+      #stops button {
+        font-size: 13px;
+        gap: 4px;
+        padding: 5px;
+      }
+    }
+    #targets {
+      position: fixed;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      text-shadow: 1px 2px 3px #000;
+    }
+    #targets button {
+      font-size: 22px;
+      padding: 6px 15px;
+    }
+    @media (max-height: 500px) {
+      #targets {
+        top: 21%;
+      }
+    }
   </style>
   <div id="loading">The Nook<small>Coming ashore…</small></div>
   <canvas id="world"></canvas>
+  <div hidden id="scope">
+    <div id="targets">
+      <button id="prev" aria-label="Previous landmark">‹</button
+      ><b id="bearing"></b
+      ><button id="next" aria-label="Next landmark">›</button>
+    </div>
+  </div>
   <header>
     <div class="brand">The Nook<small id="place">South jetty</small></div>
     <nav>
@@ -228,7 +325,7 @@
         aria-label="Switch to sunset"
       >
         ◒</button
-      ><button id="travel">Places</button><button id="book">Projects</button>
+      ><button id="travel">Map</button><button id="book">Projects</button>
     </nav>
   </header>
   <div id="stick"><div id="knob"></div></div>

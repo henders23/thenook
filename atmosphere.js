@@ -149,7 +149,7 @@ export function lanterns(scene, texture) {
       fragmentShader: `varying float fade;void main(){gl_FragColor=vec4(1.,.87,.52,.23*fade*fade);}`,
     }),
   );
-  beam.position.set(12, 14.95, -42);
+  beam.position.set(12, 18.95, -42);
   beam.visible = false;
   scene.add(beam);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

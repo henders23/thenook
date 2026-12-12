@@ -1,3 +1,13 @@
+import {
+  distantCoast,
+  yacht,
+  headland,
+  islandMap,
+  spiral,
+  top,
+  steps,
+  flights,
+} from "./headland.js";
 import { waterfront } from "./waterfront.js";
 import { materials, contactShadows } from "./materials.js";
 import { harbour, ambience } from "./life.js";
@@ -34,7 +44,11 @@ function resize() {
   );
   renderer.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
-  cam.fov = cam.aspect < 1 ? 82 : 65;
+  cam.fov = $("world").classList.contains("zoom")
+    ? 29
+    : cam.aspect < 1
+      ? 82
+      : 65;
   cam.updateProjectionMatrix();
 }
 window.onresize = resize;
@@ -312,19 +326,8 @@ for (let [x, z, w, d] of land.slice(0, 4))
         rand() * 3,
       );
     }
-for (let i = 0; i < 50; i++) {
-  let a = rand() * pi * 2;
-  shape(
-    outerRock,
-    125 * sin(a),
-    -5,
-    125 * cos(a),
-    45,
-    12 + rand() * 20,
-    28,
-    0x698689,
-  );
-}
+distantCoast(scene, rand);
+yacht({ box, cyl, shape, ballGeo, solid, teal, brown, cream });
 function pot(x, z) {
   cyl(x, 0.27, z, 0.56, 0.54, 0.56, 0xb55931);
   cyl(x, 0.51, z, 0.64, 0.1, 0.64, 0xdf8553);
@@ -744,22 +747,22 @@ for (let i of [-1, 1]) cyl(-14 + i * 2.5, 3, -41, 3, 6, 3, cream, brick);
 box(-14, 1.9, -41, 4, 3.8, 1, cream, brick);
 block(-14, -41, 8, 3);
 for (let i = -4; i <= 4; i++) box(-14 + i, 4, -41, 0.57, 1, 0.97, cream, brick);
-cyl(12, 6, -42, 4.5, 12, 4.5, 0xfff8e3);
-block(12, -42, 4.5, 4.5);
-for (let y of [9, 11.8]) cyl(12, y, -42, 4.75, 0.6, 4.75, 0xb84323);
-cyl(12, 12.25, -42, 5.4, 0.36, 5.4, iron);
-cyl(12, 13.5, -42, 3, 2.3, 3, 0xffd572, glow);
+cyl(12, 8, -42, 4.5, 16, 4.5, 0xfff8e3);
+block(12, -42, 7.15, 7.15);
+for (let y of [12.4, 15.8]) cyl(12, y, -42, 4.75, 0.6, 4.75, 0xb84323);
+cyl(12, 16.25, -42, 5.4, 0.36, 5.4, iron);
+cyl(12, 17.5, -42, 3, 2.3, 3, 0xffd572, glow);
 for (let j = 0; j < 8; j++)
   cyl(
     12 + 1.52 * cos((j * pi) / 4),
-    13.5,
+    17.5,
     -42 + 1.52 * sin((j * pi) / 4),
     0.15,
     2.3,
     0.15,
     iron,
   );
-shape(coneGeo, 12, 15.3, -42, 4.4, 1.7, 4.4, iron);
+shape(coneGeo, 12, 19.3, -42, 4.4, 1.7, 4.4, iron);
 function bench(x, z) {
   for (let j = 0; j < 4; j++)
     box(x, 0.52, z + j * 0.16, 2.6, 0.1, 0.14, brown, timber);
@@ -960,7 +963,29 @@ for (let [x, z, id] of [
 }
 for (let x of [-15, -13]) {
   desk(x, -39.4);
-  for (let k = 0; k < 18; k++)
+  const id = x === -15 ? 20 : 21;
+  zone(x, -38.95, items[id].title, () => detail(id), 1.8);
+  sign(x, 0.69, -38.89, items[id].title, 1.63);
+  box(x, 0.943, -39.4, 1.67, 0.052, 0.89, 0x788e48);
+  for (let s of [-1, 1]) {
+    let m = x + 0.56 * s;
+    cyl(m, 1.12, -39.4, 0.177, 0.33, 0.177, cream, brick);
+    shape(coneGeo, m, 1.39, -39.4, 0.24, 0.27, 0.24, s === 1 ? teal : 0xb53c21);
+    cyl(m, 1.52, -39.4, 0.014, 0.32, 0.014, brown);
+    box(m + 0.09, 1.63, -39.4, 0.18, 0.099, 0.02, s === 1 ? teal : 0xb53c21);
+    for (let j = 0; j < 5; j++) {
+      cyl(
+        x + 0.26 * s,
+        1.09,
+        -39.74 + 0.15 * j,
+        0.049,
+        0.145,
+        0.049,
+        s === 1 ? teal : 0xb53c21,
+      );
+    }
+  }
+  for (let k = 0; k < 9; k++)
     leaf(
       x + rand() * 1.4 - 0.7,
       0.95,
@@ -1123,7 +1148,7 @@ for (let side of [-1, 1])
       );
     lights.add(x, 0.91, z, 1.25);
   }
-lights.add(12, 14.95, -40.45, 6);
+lights.add(12, 18.95, -40.45, 6);
 
 const lightSites = [
   [-18, -22],
@@ -1141,6 +1166,31 @@ const lamps = Array.from({ length: 3 }, () => {
   scene.add(lamp);
   return lamp;
 });
+headland({
+  box,
+  cyl,
+  shape,
+  leaf,
+  tree,
+  block,
+  sign,
+  solid,
+  timber,
+  brick,
+  glow,
+  ballGeo,
+  teal,
+  cream,
+  iron,
+  gold,
+  brown,
+  lights,
+  rand,
+  sprig,
+  foliage,
+  outerRock,
+  rocks,
+});
 contactShadows(walls, [timber, paving, brick]);
 flush();
 const panel = $("panel"),
@@ -1155,12 +1205,18 @@ let yaw = 0,
   active = null,
   spin = false,
   goal = null;
+let climb = null,
+  scoping = false,
+  autoStep = false;
 const p = cam.position;
 function arrive(x, z, a = 0) {
+  climb = null;
+  autoStep = false;
+  scope(false);
   active = null;
   p.set(x, 1.65 + ridge(z), z);
   yaw = a;
-  pitch = -0.055;
+  pitch = z === -36 ? 0.46 : z === -36.94 ? -0.22 : -0.055;
   seated = false;
   goal = null;
   panel.close();
@@ -1182,7 +1238,7 @@ const places = [
   ["Shipyard", -18, -14],
   ["Inn", 28, -18],
   ["Institute", 0, -25],
-  ["Old Fort", -14, -37],
+  ["Old Fort", -14, -36.94],
   ["Orchard", -1, -37],
   ["Lighthouse", 12, -36],
 ];
@@ -1256,16 +1312,31 @@ $("close").onclick = () => panel.close();
 $("book").onclick = () => directory();
 $("travel").onclick = () => {
   show(
-    "Places",
-    places
-      .map(([name], i) => '<button data-stop="' + i + '">' + name + "</button>")
-      .join(""),
+    "Village map",
+    '<div id="plan"></div><div id="stops">' +
+      places
+        .map(
+          ([name], i) =>
+            '<button aria-label="' +
+            name +
+            '" data-stop="' +
+            i +
+            '"><b>' +
+            (i + 1) +
+            "</b>" +
+            name +
+            "</button>",
+        )
+        .join("") +
+      '</div><button id="express">Go straight to the balcony ↑</button>',
   );
+  $("plan").append(islandMap(places, p, land, yaw));
   content
     .querySelectorAll("[data-stop]")
     .forEach(
       (b) => (b.onclick = () => arrive(...places[b.dataset.stop].slice(1))),
     );
+  $("express").onclick = () => startClimb(1);
 };
 function setLighting(phase) {
   dusk = phase === 1;
@@ -1299,18 +1370,106 @@ for (let [name, x, z] of places) {
     3.45,
   );
 }
-zone(
-  12,
-  -38.5,
-  "Go up to the lighthouse gallery",
-  () => {
-    arrive(12, -39.86, pi);
-    p.y = 13.95 + ridge(-39.86);
-    pitch = -0.42;
-    seated = true;
-  },
-  3.6,
-);
+// Keep forward travel aligned with the treads while allowing free look.
+// The resting platform and telescope stay accessible without camera motion.
+const views = [
+  ["Sea arch", 57, 4.3, -43],
+  ["Ketch", 42, 4, 3],
+  ["Fort", -14, 6.8, -41],
+  ["Jetty", 0.7, 0.35, 9],
+];
+let bearing = 1;
+function pointScope(index) {
+  bearing = (index + views.length) % views.length;
+  const [name, x, y, z] = views[bearing];
+  const angle = Math.atan2(x - 12, z + 42);
+  p.set(
+    12 + 3.88 * sin(angle),
+    top + ridge(-42) + 1.69,
+    -42 + 3.88 * cos(angle),
+  );
+  yaw = Math.atan2(p.x - x, p.z - z);
+  pitch = Math.atan2(y - p.y, Math.hypot(p.x - x, p.z - z));
+  $("bearing").textContent = name;
+}
+$("prev").onclick = () => pointScope(bearing - 1);
+$("next").onclick = () => pointScope(bearing + 1);
+function scope(on) {
+  if (on) pointScope(1);
+  else if (scoping) {
+    positionOnSteps(1);
+    yaw = pi - 0.11;
+    pitch = -0.48;
+  }
+
+  scoping = on;
+  $("scope").hidden = !on;
+  if (canvas.classList.toggle("zoom", on) !== (cam.fov === 29)) resize();
+}
+function positionOnSteps(t) {
+  const point = spiral(t, 3.04 + 0.43 * T.MathUtils.smoothstep(t, 0.94, 1));
+  p.set(point.x, point.y + ridge(point.z) + 1.62, point.z);
+}
+function startClimb(t) {
+  arrive(12, -37.5);
+  climb = t;
+  positionOnSteps(t);
+  yaw = t === 1 ? pi - 0.11 : pi / 2 + 0.12;
+  pitch = t === 1 ? -0.48 : 0.14;
+}
+function lighthouse() {
+  show(
+    "The lighthouse",
+    '<p>Two turns and 96 steps to the viewing gallery. Walk forwards to climb, backwards to descend, or tap the path to keep moving.</p><button id="stairs">Start the climb</button><button id="express">Go straight to the balcony</button>',
+  );
+  $("stairs").onclick = () => startClimb(0);
+  $("express").onclick = () => startClimb(1);
+}
+function gallery() {
+  show(
+    "From the balcony",
+    '<p>Look through the telescope, drag to explore, then close the lens to return to the balcony.</p><button id="lens">Use the telescope</button><button id="down">Walk down the stairs</button><button id="leave">Return to the footpath</button>',
+  );
+  $("lens").onclick = () => {
+    panel.close();
+    scope(true);
+  };
+  $("down").onclick = () => {
+    panel.close();
+    climb = 0.999;
+    autoStep = -1;
+    yaw = -pi / 2 - 0.22;
+    pitch = -0.38;
+  };
+  $("leave").onclick = () => arrive(12, -37.5, pi);
+}
+function walkSpiral(dt) {
+  const input =
+    key("KeyW") + key("ArrowUp") - key("KeyS") - key("ArrowDown") - joy.y;
+  if (Math.abs(input) > 0.08) autoStep = false;
+  const direction = autoStep || input;
+  if ((climb === 1 && direction >= 0) || scoping || !direction) return;
+  const next = T.MathUtils.clamp(climb + direction * dt * 0.088, 0, 1);
+  if (next === 0 && direction < 0) {
+    arrive(12, -37.5, pi);
+    return;
+  }
+  yaw -= (next - climb) * flights * 2 * pi;
+  if (direction > 0) {
+    const blend =
+      T.MathUtils.smoothstep(next, 0.9, 1) -
+      T.MathUtils.smoothstep(climb, 0.9, 1);
+    yaw += blend * (pi / 2 - 0.23);
+    pitch = T.MathUtils.clamp(pitch - 0.62 * blend, -1.24, 1.23);
+  }
+  climb = next;
+  positionOnSteps(next);
+  if (next === 1) {
+    autoStep = false;
+    drag = null;
+  }
+}
+zone(12, -37.52, "Visit the lighthouse", lighthouse, 3.4);
 zone(
   -7,
   -15.7,
@@ -1348,7 +1507,10 @@ function interact() {
 }
 $("action").onclick = interact;
 window.onkeydown = (e) => {
+  if (e.code === "Escape" && scoping && !panel.open) scope(false);
   if (panel.open || e.target.tagName === "INPUT") return;
+  if (scoping && e.code === "BracketLeft") pointScope(bearing - 1);
+  if (scoping && e.code === "BracketRight") pointScope(bearing + 1);
   if (e.code === "KeyE" && !e.repeat) interact();
   if (e.code === "KeyM") $("travel").click();
   if (e.code === "KeyG") directory();
@@ -1394,6 +1556,15 @@ canvas.onpointermove = (e) => {
 };
 canvas.onpointercancel = () => (drag = null);
 canvas.onpointerup = (e) => {
+  if (
+    climb !== null &&
+    drag &&
+    Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6
+  ) {
+    if (climb < 1) autoStep = autoStep ? false : 1;
+    drag = null;
+    return;
+  }
   if (
     drag &&
     Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6 &&
@@ -1455,6 +1626,10 @@ function move(dt) {
     return;
   }
   yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 1.7;
+  if (climb !== null) {
+    walkSpiral(dt);
+    return;
+  }
   let a = key("KeyD") - key("KeyA") + joy.x,
     b = key("KeyS") - key("KeyW") + key("ArrowDown") - key("ArrowUp") + joy.y;
   let x = a * cos(yaw) + b * sin(yaw),
@@ -1512,9 +1687,28 @@ function loop(t) {
       active = o;
     }
   }
-  if (seated && p.y > 5)
-    active = { label: "Return to the path", run: () => arrive(12, -38, pi) };
-  else if (seated)
+  if (climb !== null) {
+    if (scoping) active = { label: "Close telescope", run: () => scope(false) };
+    else if (climb === 1)
+      active = { label: "Telescope & descent", run: gallery };
+    else
+      active = {
+        label: Math.floor(climb * steps) + " / " + steps + " · Stair options",
+        run: () => {
+          autoStep = false;
+          show(
+            "The spiral stair",
+            '<button id="up">Continue upwards</button><button id="express">Skip to the balcony</button><button id="leave">Return to the path</button>',
+          );
+          $("up").onclick = () => {
+            panel.close();
+            autoStep = 1;
+          };
+          $("express").onclick = () => startClimb(1);
+          $("leave").onclick = () => arrive(12, -37.5, pi);
+        },
+      };
+  } else if (seated)
     active = { label: "Stand up", run: () => arrive(p.x, p.z + 0.8, yaw) };
   closest = 7;
   for (let [name, x, z] of places) {
@@ -1524,6 +1718,8 @@ function loop(t) {
       place = name;
     }
   }
+  if (climb !== null)
+    place = scoping ? "Telescope" : climb === 1 ? "Balcony" : "Spiral stair";
   if ($("place").textContent !== place) $("place").textContent = place;
   $("action").hidden = !active;
   $("hint").hidden = !!active;
