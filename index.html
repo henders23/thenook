@@ -529,10 +529,11 @@
         padding: 7px;
       }
     }
-    body:has(#dock[open]) > :is(header, footer, #askPaul, #stick, #welcome) {
+    body:has(#dock[open], #strategy[open])
+      > :is(header, footer, #askPaul, #stick, #welcome) {
       visibility: hidden;
     }
-    #dock {
+    :is(#dock, #strategy) {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -553,11 +554,11 @@
       cursor: grab;
       overflow: hidden;
     }
-    #dock::backdrop {
+    :is(#dock, #strategy)::backdrop {
       background: transparent;
     }
-    #dock .rail,
-    #dock .deck {
+    :is(#dock, #strategy) .rail,
+    :is(#dock, #strategy) .deck {
       position: absolute;
       left: 4%;
       right: 4%;
@@ -566,31 +567,31 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    #dock .rail {
+    :is(#dock, #strategy) .rail {
       top: 4%;
       justify-content: space-between;
     }
-    #dock .deck {
+    :is(#dock, #strategy) .deck {
       bottom: 4%;
     }
-    #dock h2 {
+    :is(#dock, #strategy) h2 {
       font: normal clamp(26px, 4vw, 46px) Georgia;
       margin: 3px 0;
     }
-    #dock small {
+    :is(#dock, #strategy) small {
       color: #ffc078;
     }
-    #dock p {
+    :is(#dock, #strategy) p {
       width: 100%;
       text-shadow: 0 2px 6px black;
       margin: 0 0 5px;
     }
-    #dock .angles {
+    :is(#dock, #strategy) .angles {
       display: flex;
       gap: 4px;
     }
-    #dock button,
-    #dock a {
+    :is(#dock, #strategy) button,
+    :is(#dock, #strategy) a {
       font-size: 14px;
       border: 1px solid #9ab2c480;
       background: #0b2135ed;
@@ -600,50 +601,89 @@
       padding: 11px 14px;
       border-radius: 8px;
     }
-    #dock button:hover {
+    :is(#dock, #strategy) button:hover {
       background: #25445d;
     }
-    #dock button[aria-pressed="true"] {
+    :is(#dock, #strategy) button[aria-pressed="true"] {
       background: #bcf3ff;
       color: #132732;
     }
-    #dock a {
+    :is(#dock, #strategy) a {
       margin-left: auto;
       background: #ffbf6a;
       color: #102235;
     }
     @media (max-width: 790px), (max-height: 500px) {
-      #dock .angles {
+      :is(#dock, #strategy) .angles {
         width: 100%;
       }
-      #dock .angles button {
+      :is(#dock, #strategy) .angles button {
         flex: 1;
         text-align: center;
       }
-      #dock button,
-      #dock a {
+      :is(#dock, #strategy) button,
+      :is(#dock, #strategy) a {
         font-size: 12px;
         padding: 10px 6px;
       }
-      #dock p {
+      :is(#dock, #strategy) p {
         font-size: 13px;
       }
-      #dock .deck {
+      :is(#dock, #strategy) .deck {
         gap: 5px;
       }
-      #dock small {
+      :is(#dock, #strategy) small {
         letter-spacing: 1px;
       }
     }
     @media (max-height: 480px) {
-      #dock p {
+      :is(#dock, #strategy) p {
         display: none;
       }
-      #dock .angles {
+      :is(#dock, #strategy) .angles {
         width: auto;
       }
-      #dock .rail {
+      :is(#dock, #strategy) .rail {
         top: 2%;
+      }
+    }
+    #strategy {
+      background: linear-gradient(
+        #1d110bf5,
+        transparent 24%,
+        transparent 63%,
+        #170a03f7
+      );
+    }
+    #strategy button {
+      background: #3b2219ee;
+      border-color: #d8b88388;
+    }
+    #strategy button[aria-pressed="true"] {
+      background: #ffe2a9;
+      color: #432613;
+    }
+    #strategy a[hidden] {
+      display: none;
+    }
+    #strategy a {
+      background: #f4c682;
+      color: #3c2415;
+    }
+    @media (max-width: 520px) {
+      #strategy .rail {
+        gap: 4px;
+      }
+      #strategy h2 {
+        font-size: 21px;
+      }
+      #strategy .angles button {
+        font-size: 11px;
+        padding: 11px 4px;
+      }
+      #strategy a {
+        width: 100%;
+        text-align: center;
       }
     }
   </style>
@@ -693,6 +733,20 @@
       <div class="angles"></div>
       <button id="power"></button
       ><a target="_blank" rel="noopener">Play Broadside ↗</a>
+    </div>
+  </dialog>
+  <dialog id="strategy" aria-labelledby="strategyTitle">
+    <div class="rail">
+      <div>
+        <small>The Old Fort</small>
+        <h2 id="strategyTitle">Strategy room</h2>
+      </div>
+      <button>← Old Fort</button>
+    </div>
+    <div class="deck">
+      <p aria-live="polite"></p>
+      <div class="angles"></div>
+      <a hidden target="_blank" rel="noopener"></a>
     </div>
   </dialog>
   <dialog id="panel">

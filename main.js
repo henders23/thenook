@@ -1,3 +1,5 @@
+import { strategy } from "./strategy.js";
+import { study } from "./study.js";
 import { lane } from "./lane.js";
 import { dryDock } from "./dock.js";
 import { host } from "./host.js";
@@ -485,7 +487,13 @@ function runVillage() {
       box(x, h / 2, f - d, w, h, 0.24, col, brick);
       block(x, f - d, w, 0.24);
       for (let s of [-1, 1]) {
-        box(x + s * (w / 2 - 0.12), h / 2, z, 0.24, h, d, col, brick);
+        if (name === "Paul’s Study" && s === 1) {
+          const edge = x + w / 2 - 0.12;
+          for (const side of [-1, 1])
+            box(edge, h / 2, z + side * 2.32, 0.24, h, 1.36, col, brick);
+          box(edge, 0.5, z, 0.24, 1, 3.28, col, brick);
+          box(edge, (h + 3) / 2, z, 0.24, h - 3, 3.28, col, brick);
+        } else box(x + s * (w / 2 - 0.12), h / 2, z, 0.24, h, d, col, brick);
         block(x + s * (w / 2 - 0.12), z, 0.24, d);
         box(x + s * (w / 2 - 0.75), h / 2, f, 1.5, h, 0.26, col, brick);
         block(x + s * (w / 2 - 0.75), f, 1.5, 0.26);
@@ -770,7 +778,7 @@ function runVillage() {
   sign(6, 0.71, -7.09, "Prototype", 1.32);
   house(-18, -18, 11, 10, 6.4, "Shipyard", true);
   house(-7, -17, 7, 6, 5.8, "Curious Shop", true, 0xffdb9e);
-  house(9, -17, 7, 6, 5.7, "", false, 0xffb793);
+  house(9, -17, 7, 6, 5.7, "Paul’s Study", true, 0xffb793);
   house(28, -22, 9, 6, 4.9, "Smuggler’s Rest", true);
   house(0, -29, 10, 6, 5, "Institute");
   cyl(0, 6.18, -32, 7.94, 2.45, 7.94, cream, brick);
@@ -1004,9 +1012,18 @@ function runVillage() {
     }
     zone(x, z, "Play " + items[id].title, () => detail(id), 2.3);
   }
-  for (let x of [-15, -13]) {
+  // Keep the two game stands to either side of the central gate.
+  sign(-14, 1.64, -40.11, "Strategy room", 1.84);
+
+  for (const side of [-1, 1]) {
+    box(-14 + side * 0.994, 1.25, -40.31, 0.183, 2.52, 0.32, cream, brick);
+
+    cyl(-14 + side * 1.64, 2.47, -39.423, 0.234, 0.441, 0.234, 0xffce71, glow);
+    lights.add(-14 + side * 1.64, 3.92, -39.294, 1.26);
+  }
+  for (let x of [-16.34, -11.66]) {
     desk(x, -39.4);
-    const id = x === -15 ? 20 : 21;
+    const id = x < -14 ? 20 : 21;
     zone(x, -38.95, items[id].title, () => detail(id), 1.8);
     sign(x, 0.69, -38.89, items[id].title, 1.63);
     box(x, 0.943, -39.4, 1.67, 0.052, 0.89, 0x788e48);
@@ -1154,7 +1171,27 @@ function runVillage() {
     }
   lights.add(12, 18.95, -40.45, 6);
 
+  study({
+    glow,
+    scene,
+    box,
+    cyl,
+    shape,
+    ballGeo,
+    timber,
+    solid,
+    block,
+    zone,
+    sign,
+    lights,
+    texture,
+    visibility: visibilitySet,
+    show,
+    directory,
+    items,
+  });
   const lightSites = [
+    [8.2, -20.18],
     [-18, -22],
     [-7, -20],
     [28, -25.6],
@@ -1209,6 +1246,7 @@ function runVillage() {
     lights,
   });
   const models = collection(scene, ship, trees, oakLeaves, visibilitySet);
+  const fort = strategy(items);
   const dock = dryDock(
     models.flagship,
     items.find((i) => i.id === "g-broadside"),
@@ -1238,7 +1276,8 @@ function runVillage() {
     active = null;
     p.set(x, 1.65 + ridge(z), z);
     yaw = a;
-    pitch = z === -36 ? 0.46 : z === -36.94 ? -0.22 : -0.055;
+    pitch =
+      z === -36 ? 0.46 : z === -17.65 ? -0.104 : z === -36.94 ? 0.08 : -0.055;
     seated = false;
     goal = null;
     panel.close();
@@ -1263,6 +1302,7 @@ function runVillage() {
     ["Old Fort", -14, -36.94],
     ["Orchard", -1, -37],
     ["Lighthouse", 12, -36],
+    ["Paul’s Study", 9, -17.65],
   ];
   const shelves = {
     Schoolhouse: [0, 1, 2, 3, 4, 5, 6, 28, 29, 30],
@@ -1385,6 +1425,10 @@ function runVillage() {
   setLighting(1);
   $("light").onclick = () => setLighting(night ? 0 : dusk ? 2 : 1);
   for (let [name, x, z] of places) {
+    if (name === "Old Fort") {
+      zone(x, z - 1.1, "Enter strategy room", inspectFort, 3.45);
+      continue;
+    }
     if (!shelves[name] || name === "Workshop") continue;
     zone(
       x,
@@ -1525,12 +1569,18 @@ function runVillage() {
     3.8,
   );
   function inspectDock() {
+    openRoom(dock);
+  }
+  function inspectFort() {
+    openRoom(fort);
+  }
+  function openRoom(room) {
     paul.collapse();
     goal = null;
     keys.clear();
     joy.x = joy.y = 0;
     drag = null;
-    dock.open();
+    room.open();
   }
   zone(-18, -18.8, "Inspect Broadside", inspectDock, 3.35);
   function interact() {
@@ -1540,7 +1590,7 @@ function runVillage() {
   }
   $("action").onclick = interact;
   window.onkeydown = (e) => {
-    if (dock.active) return;
+    if (dock.active || fort.active) return;
     if (e.code === "Escape" && scoping && !panel.open) scope(false);
     if (panel.open || e.target.tagName === "INPUT") return;
     if (scoping && e.code === "BracketLeft") pointScope(bearing - 1);
@@ -1627,6 +1677,10 @@ function runVillage() {
       }
       const v = ray.ray.direction.y < 0.1;
       const targets = [
+        [-14, 3.08, -40.19, 1.03, "Enter strategy room"],
+        [9, 1.15, -20.2, 0.52, "Read Paul’s notebook"],
+        [6.88, 1.95, -22.34, 1.03, "Browse teaching tools"],
+        [11.12, 1.95, -22.34, 1.03, "Browse creative tools"],
         [-4, 1.39, -6.74, 0.45, "Try Speakathon"],
         [-8, 1, -7, 0.65, "Open Draft Lab"],
         [6, 1.55, -7.6, 1.06, "Inspect the starship"],
@@ -1773,6 +1827,11 @@ function runVillage() {
     }
     const dt = Math.min(0.05, (t - last) / 1000);
     last = t;
+    if (fort.active) {
+      fort.render(renderer);
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dock.active) {
       dock.render(renderer, dt);
       requestAnimationFrame(loop);

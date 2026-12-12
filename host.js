@@ -4,6 +4,11 @@ import point from "./art/paul-point.webp";
 export function host({ show, arrive, places, canvas, stick }) {
   const stops = [
     [
+      10,
+      "Paul’s Study",
+      "Come in and open the notebook on my desk. The shelves on either side of my portrait hold teaching tools and creative projects.",
+    ],
+    [
       1,
       "Schoolhouse",
       "I teach academic English. Step inside and try Speakathon at the microphone, or take a draft to the writing desk.",
@@ -22,6 +27,11 @@ export function host({ show, arrive, places, canvas, stick }) {
       5,
       "Smuggler’s Rest",
       "Playing with friends? Pick a table outside or head into the inn to browse my multiplayer games.",
+    ],
+    [
+      7,
+      "Old Fort",
+      "Open the strategy room and choose a landmark on the miniature kingdom. Each one leads to a different game.",
     ],
     [
       8,
@@ -100,11 +110,13 @@ export function host({ show, arrive, places, canvas, stick }) {
         point +
         '"><p>I’m Paul Hendrie. I work in university education and build tools for learning, alongside games I make for fun.</p><p>Where would you like to start?</p><button id="tour">' +
         (current < 0
-          ? "Take my six-stop tour"
+          ? "Take my eight-stop tour"
           : "Resume my tour · " + stops[current][1]) +
         "</button>" +
         [
+          ["Visit my study", 10],
           ["Study · Schoolhouse", 1],
+          ["Strategy room · Old Fort", 7],
           ["Play · Shipyard", 4],
           ["Meet friends · Inn", 5],
           ["Unwind · Orchard", 8],
