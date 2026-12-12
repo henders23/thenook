@@ -1174,7 +1174,7 @@ function runVillage() {
   cyl(0, 4.78, -28.87, 0.94, 0.2, 0.94, gold, solid, 0, 0, pi / 2);
   cyl(0, 4.78, -28.73, 0.79, 0.1, 0.79, cream, solid, 0, 0, pi / 2);
   const life = harbour(scene),
-    sound = ambience($("audio"));
+    sound = ambience($("audio"), $("music"));
   zones.push(life.interaction);
   const updateBay = bay(scene, stacks, sea);
   const stall = market({
@@ -1310,8 +1310,8 @@ function runVillage() {
     joy.x = joy.y = 0;
     drag = null;
     if (id === 2 || id === 6) {
-      sound.inside(true);
       lesson(id);
+      sound.inside(true);
       return;
     }
     if (id === 21) fort.open(0);
@@ -2015,7 +2015,13 @@ function runVillage() {
     };
     show(
       "Graphics & sound",
-      "<p>Current detail · " +
+      `<div id="mixer">
+      <button id="musicToggle"></button><label for="musicVolume">Discovery in the Deep · <output id="musicVolumeValue" for="musicVolume"></output></label>
+      <input id="musicVolume" type="range" min="0" max="100">
+      <button id="effectsToggle"></button><label for="volume">Village volume · <output id="volumeValue" for="volume"></output></label>
+      <input type="range" min="0" max="100" id="volume">
+      </div>` +
+        "<p>Current detail · " +
         quality.preset.name +
         " · " +
         canvas.width +
@@ -2037,10 +2043,9 @@ function runVillage() {
               notes[m] +
               "</span></button>",
           )
-          .join("") +
-        '<label for="volume">Village volume · <output id="volumeValue" for="volume"></output></label><input type="range" min="0" max="100" id="volume"><small>Use the music note to turn sound on or off.</small>',
+          .join(""),
     );
-    sound.settings($("volume"), $("volumeValue"));
+    sound.settings();
     for (const b of content.querySelectorAll("[data-quality]"))
       b.onclick = () => {
         quality.choose(b.dataset.quality);

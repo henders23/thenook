@@ -5,7 +5,7 @@ import { assemble, hull } from "./life.js";
 // in world space as the visitor steps ashore.
 export function crossing(scene, land, host) {
   const overlay = document.getElementById("crossing");
-  const sound = document.getElementById("audio");
+  const audioControl = (e) => e.target.closest?.("#audio, #music");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let start = null,
     boat = null,
@@ -75,7 +75,7 @@ export function crossing(scene, land, host) {
         active &&
         e.key !== "Tab" &&
         e.key !== "Shift" &&
-        !(e.target === sound && ["Enter", " "].includes(e.key))
+        !(audioControl(e) && ["Enter", " "].includes(e.key))
       ) {
         finish();
         e.preventDefault();
@@ -87,7 +87,7 @@ export function crossing(scene, land, host) {
   document.addEventListener(
     "click",
     (e) => {
-      if (active && e.target !== sound && !overlay.contains(e.target)) finish();
+      if (active && !audioControl(e) && !overlay.contains(e.target)) finish();
     },
     true,
   );

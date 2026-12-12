@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const bundle = await build({
   entryPoints: ["main.js"],
   bundle: true,
@@ -17,5 +17,17 @@ writeFileSync(
       "<script>" +
       bundle.outputFiles[0].text.replaceAll("</script", "<\\/script") +
       "</script>",
+  ),
+);
+
+// Keep the hosted page light and include the soundtrack in the offline edition.
+const track = "music/discovery-in-the-deep.mp3";
+mkdirSync("dist/music", { recursive: true });
+copyFileSync(track, "dist/" + track);
+writeFileSync(
+  "dist/The-Nook.html",
+  readFileSync("dist/index.html", "utf8").replace(
+    track,
+    () => "data:audio/mpeg;base64," + readFileSync(track, "base64"),
   ),
 );

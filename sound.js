@@ -329,60 +329,124 @@ export function soundscape(context, output) {
   };
 }
 
-// Keep the audio context out of the startup path. Pause when the document
-// is hidden, but remember the visitor's mute choice independently.
-export function ambience(button) {
+// Restore preferences on the first gesture so playback never relies on autoplay.
+export function ambience(effectsButton, musicButton) {
   let context,
     master,
     mix,
-    enabled = false,
+    track,
     away = false,
     room = false,
-    volume = 0.65;
-  try {
-    const saved = localStorage.getItem("nook.volume");
-    if (saved !== null && Number(saved) >= 0 && Number(saved) <= 1)
-      volume = Number(saved);
-  } catch {}
-  function sync() {
-    button.setAttribute("aria-pressed", String(enabled));
-    button.textContent = enabled ? "♫" : "♩";
-    button.title = enabled ? "Mute village sounds" : "Enable village sounds";
-    if (!context) return;
-    const active = enabled && !away && !document.hidden && !room;
-    master.gain.setTargetAtTime(
-      active ? volume : 0,
-      context.currentTime,
-      0.024,
-    );
-    if (active) context.resume().catch(unavailable);
-    else context.suspend().catch(() => {});
-  }
-  function unavailable() {
-    enabled = false;
-    button.disabled = true;
-    button.title = "Village sounds unavailable";
-    button.setAttribute("aria-label", button.title);
-    button.setAttribute("aria-pressed", "false");
-    button.textContent = "♩";
-    context?.close().catch(() => {});
-    context = null;
-  }
-  button.onclick = () => {
+    ready = false,
+    request = 0;
+  function read(key) {
     try {
-      if (!context) {
-        context = new AudioContext();
-        master = context.createGain();
-        master.gain.value = 0;
-        master.connect(context.destination);
-        mix = soundscape(context, master);
-      }
-      enabled = !enabled;
-      sync();
+      return localStorage.getItem("nook." + key);
     } catch {
-      unavailable();
+      return null;
     }
-  };
+  }
+  function save(key, value) {
+    try {
+      localStorage.setItem("nook." + key, value);
+    } catch {}
+  }
+  function channel(button, name, key, level, initial) {
+    const saved = read(level);
+    const c = {
+      button,
+      name,
+      key,
+      level,
+      enabled: read(key) === "on",
+      volume: saved !== null && +saved >= 0 && +saved <= 1 ? +saved : initial,
+    };
+    button.onclick = () => {
+      c.enabled = !c.enabled;
+      save(key, c.enabled ? "on" : "off");
+      ready = true;
+      sync();
+    };
+    return c;
+  }
+  const effects = channel(
+      effectsButton,
+      "Village sounds",
+      "effects",
+      "volume",
+      0.65,
+    ),
+    music = channel(musicButton, "Music", "music", "musicVolume", 0.22);
+  function display(c) {
+    const title = (c.enabled ? "Mute " : "Enable ") + c.name.toLowerCase();
+    c.button.title = title;
+    c.button.setAttribute("aria-pressed", String(c.enabled));
+    const toggle = document.getElementById(c.key + "Toggle");
+    if (toggle) {
+      toggle.textContent = c.name + (c.enabled ? " on" : " off");
+      toggle.setAttribute("aria-pressed", String(c.enabled));
+    }
+  }
+  function failed(c) {
+    c.enabled = false;
+    display(c);
+    c.button.title = c.name + " unavailable. Click to retry.";
+  }
+  function sync() {
+    display(effects);
+    display(music);
+    const audible = ready && !away && !document.hidden;
+    if (audible && effects.enabled && !room) {
+      try {
+        if (!context) {
+          context = new AudioContext();
+          master = context.createGain();
+          master.gain.value = 0;
+          master.connect(context.destination);
+          mix = soundscape(context, master);
+        }
+        master.gain.setTargetAtTime(effects.volume, context.currentTime, 0.024);
+        context.resume().catch(() => failed(effects));
+      } catch {
+        context?.close().catch(() => {});
+        context = null;
+        failed(effects);
+      }
+    } else context?.suspend().catch(() => {});
+
+    // Let the score continue in the galleries, but keep speaking practice quiet.
+    if (!audible || !music.enabled || document.getElementById("lesson").open) {
+      request++;
+      track?.pause();
+    } else if (!track || track.paused) {
+      const id = ++request;
+      try {
+        if (!track) {
+          track = new Audio();
+          track.loop = true;
+          track.src = musicButton.dataset.track;
+        }
+        track.volume = music.volume;
+        track.play().catch(() => {
+          if (id !== request) return;
+          track = null;
+          failed(music);
+        });
+      } catch {
+        failed(music);
+      }
+    }
+  }
+  function unlock(e) {
+    if (
+      ready ||
+      e.target.closest?.("#audio,#music,#musicToggle,#effectsToggle") ||
+      e.key === "Tab"
+    )
+      return;
+    ready = true;
+    sync();
+  }
   function hide() {
     away = true;
     sync();
@@ -391,23 +455,34 @@ export function ambience(button) {
     away = false;
     sync();
   }
-  document.addEventListener("visibilitychange", sync);
-  window.addEventListener("pagehide", hide);
-  window.addEventListener("pageshow", reveal);
+  const events = [
+    [document, "visibilitychange", sync],
+    [window, "pagehide", hide],
+    [window, "pageshow", reveal],
+    [document, "click", unlock],
+    [document, "keydown", unlock],
+  ];
+  for (const [target, event, handler] of events)
+    target.addEventListener(event, handler, true);
   sync();
   return {
-    settings(input, label) {
-      input.value = String(Math.round(volume * 100));
-      label.textContent = input.value + "%";
-      input.oninput = () => {
-        volume = input.valueAsNumber / 100;
+    settings() {
+      for (const c of [music, effects]) {
+        const input = document.getElementById(c.level),
+          label = document.getElementById(c.level + "Value");
+        document.getElementById(c.key + "Toggle").onclick = c.button.onclick;
+        display(c);
+        input.value = String(Math.round(c.volume * 100));
         label.textContent = input.value + "%";
-        if (enabled)
-          master.gain.setTargetAtTime(volume, context.currentTime, 0.024);
-        try {
-          localStorage.setItem("nook.volume", String(volume));
-        } catch {}
-      };
+        input.oninput = () => {
+          c.volume = input.valueAsNumber / 100;
+          label.textContent = input.value + "%";
+          if (c === music && track) track.volume = c.volume;
+          if (c === effects && context)
+            master.gain.setTargetAtTime(c.volume, context.currentTime, 0.024);
+          save(c.level, String(c.volume));
+        };
+      }
     },
     inside(value) {
       if (room !== value) {
@@ -417,8 +492,8 @@ export function ambience(button) {
     },
     update(p, yaw, distance, onSteps, night, drive) {
       if (
-        enabled &&
-        context.state === "running" &&
+        effects.enabled &&
+        context?.state === "running" &&
         !document.hidden &&
         !away &&
         !room
@@ -426,11 +501,11 @@ export function ambience(button) {
         mix(p, yaw, distance, onSteps, night, drive);
     },
     dispose() {
-      document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("pagehide", hide);
-      window.removeEventListener("pageshow", reveal);
-      button.onclick = null;
-      enabled = false;
+      for (const [target, event, handler] of events)
+        target.removeEventListener(event, handler, true);
+      effectsButton.onclick = musicButton.onclick = null;
+      request++;
+      track?.pause();
       context?.close().catch(() => {});
     },
   };

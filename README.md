@@ -4,14 +4,14 @@ A standalone, first-person island portfolio by Paul Hendrie. This prototype uses
 
 ## Run
 
-Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local address printed by esbuild. Run `npm run build` to produce a self-contained `dist/index.html`. Open it directly or serve the dist folder as a static site. External project links require an internet connection.
+Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local address printed by esbuild. Run `npm run build` to produce the static site in `dist/`. Serve that folder with its music subfolder, or open the self-contained `dist/The-Nook.html` for offline use. External project links require an internet connection.
 
 ## Explore
 
 - Walk with WASD, or use up/down and turn with left/right. Hold Shift to move faster. Drag to look. Tap the ground to move in a straight line until blocked.
 - On touchscreens use the lower-left joystick and drag elsewhere to look.
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
-- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles village sounds. Use the gear icon to adjust volume.
+- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles music and the speaker toggles village sounds. Use the gear icon for separate volume controls.
 
 On your first visit, a short boat ride takes you to the jetty. Skip it with Escape or Skip. Reduced motion bypasses the automatic ride. Choose Replay the boat arrival on the map to watch again.
 
@@ -121,9 +121,11 @@ Run `npm run models -- --guide` to rebuild only Paul's `art/keeper.glb`. Keep th
 - The machine on the back right bench in the Workshop has four drive settings. Stopping the gears also stops the workshop chimney. Light mode and reduced motion omit smoke. With reduced motion the gears wait for a manual start.
 - `village.js` owns the doors, clocks, machine, letters and postcard capture. The shipyard entrance stays clear for the suspended display.
 
-## Village sounds
+## Music and village sounds
 
-Sound starts off. Enabling it creates the sample bank in the browser using Web Audio. No recordings or network requests are required. Volume is saved locally where available. Leaving the tab or entering a separate exhibit pauses the village mix.
+Both channels start off on a first visit. The village remembers each switch and volume locally where available. Saved playback resumes on interaction. Both channels pause when the page is hidden or a schoolhouse activity opens.
+
+The soundtrack is the original *Discovery in the Deep* from The Hideaway (`public/music/discovery-in-the-deep.mp3`). It loops at 22% by default. The hosted version loads it on demand. The offline edition embeds the same recording. Village sounds use a separate Web Audio sample bank created on first use and pause during dedicated exhibits.
 
 - Walk from the timber jetty across the stone square. Footsteps follow actual movement and soften in the orchard. The lighthouse stairs use timber.
 - In daylight or at sunset, listen for gulls near the water. The school bell rings on approach and on the quarter hour, with a cooldown.

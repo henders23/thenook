@@ -201,13 +201,55 @@
         gap: 3px;
       }
     }
-    #volume {
+    #mixer input {
       width: 100%;
       accent-color: #19635c;
       padding: 0;
       margin: 8px 0;
     }
-    #audio[aria-pressed="true"] {
+    #mixer {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 14px;
+      align-items: center;
+    }
+    #mixer button {
+      grid-row: span 2;
+      text-align: center;
+      font-size: 13px;
+      padding: 10px;
+    }
+    #mixer label {
+      font-size: 13px;
+    }
+    #mixer input {
+      min-width: 0;
+    }
+    #audio,
+    #music {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    :is(#audio, #music) svg {
+      width: 17px;
+      height: 17px;
+      pointer-events: none;
+    }
+    :is(#audio, #music)[aria-pressed="false"] svg {
+      opacity: 0.78;
+    }
+    :is(#audio, #music)[aria-pressed="false"]::before {
+      content: "";
+      position: absolute;
+      width: 21px;
+      height: 2px;
+      background: currentColor;
+      transform: rotate(-48deg);
+      box-shadow: 0 1px #123735;
+    }
+    :is(#audio, #music, #mixer button)[aria-pressed="true"] {
       background: #aa6728;
     }
     @media (max-width: 435px) {
@@ -639,6 +681,27 @@
         top: 67px;
       }
     }
+    @media (max-width: 410px) {
+      .brand small {
+        display: block;
+        margin-left: 0;
+      }
+      header nav {
+        width: 100%;
+        justify-content: space-between;
+      }
+      header nav button {
+        flex: 1 0 auto;
+      }
+      #askPaul:not([hidden]) {
+        top: 10px;
+        left: auto;
+        right: 3%;
+      }
+      .sailing nav {
+        width: auto;
+      }
+    }
     @media (max-height: 490px) {
       #welcome:not([hidden]) {
         bottom: 8px;
@@ -1039,18 +1102,30 @@
       right: 4%;
       top: 20px;
     }
-    .sailing nav button:not(#audio) {
+    .sailing nav button:not(#audio, #music) {
       display: none;
     }
-    .sailing #audio {
+    .sailing :is(#audio, #music) {
+      gap: 6px;
       width: auto;
+    }
+    .sailing #music::after {
+      content: "Music";
+      font-size: 13px;
     }
     .sailing #audio::after {
       content: " Sound";
       font-size: 13px;
     }
     .sailing
-      :is(.brand, nav button:not(#audio), footer, #stick, #askPaul, #welcome) {
+      :is(
+        .brand,
+        nav button:not(#audio, #music),
+        footer,
+        #stick,
+        #askPaul,
+        #welcome
+      ) {
       visibility: hidden;
     }
     #crossing {
@@ -1118,8 +1193,26 @@
     <div class="brand">The Nook<small id="place">South jetty</small></div>
     <nav>
       <button id="graphics" aria-label="Graphics and sound settings">⚙</button>
+      <button
+        id="music"
+        aria-pressed="false"
+        aria-label="Music"
+        data-track="music/discovery-in-the-deep.mp3"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7 5 21 2v14a4 3.5 0 1 1-2-3V7L9 9v10a4 3.5 0 1 1-2-3Z" />
+        </svg>
+      </button>
       <button id="audio" aria-pressed="false" aria-label="Village sounds">
-        ♩</button
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M2 9h5l6-5v16l-6-5H2Z" />
+          <path
+            d="M16 8q4 4 0 8M19 5q7 7 0 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg></button
       ><button
         id="light"
         title="Switch to sunset"
