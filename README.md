@@ -13,7 +13,21 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
 - Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles village sounds. Use the gear icon to adjust volume.
 
-Start at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
+On your first visit, a short boat ride takes you to the jetty. Skip it with Escape or Skip. Reduced motion bypasses the automatic ride. Choose Replay the boat arrival on the map to watch again.
+
+Meet Paul at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
+
+## Try a project in the village
+
+Open Projects and choose **Try here** to jump to one of five interactive previews. Each project also keeps its link to the full experience.
+
+- **Speakathon** offers 30 seconds of speaking practice and a follow-up question. Recording is optional. The browser keeps the clip locally for playback and releases the microphone when you finish or close the activity. You can practise without a microphone.
+- **Analytica** lets you annotate three sentences from a fictional study and compare your notes with a tutor’s comments. Notes last until you close the activity.
+- **Broadside** challenges you to protect your fleet through three waves by selecting port or starboard shields.
+- **Starship Explorer** lets you turn the workshop’s Mistral scout and inspect the flight deck and engines.
+- **Banners of Caldris** lets you march the Royal Lions to the bridge and roll for control of the frontier.
+
+Look for the globe and speaking desk in the schoolhouse, blueprints in the workshop, the lifting gantry in the shipyard, sealed letters in the study and the candlelit hearth in the inn. Interior details are grouped by room and hidden at a distance.
 
 ## Institute of Discovery
 

@@ -1,3 +1,7 @@
+import { rooms } from "./rooms.js";
+import { crossing } from "./crossing.js";
+import { classroom } from "./classroom.js";
+import { shiptable } from "./shiptable.js";
 import { entrances, village } from "./village.js";
 import { residents } from "./residents.js";
 import { landscape, roofline, cupola } from "./landscape.js";
@@ -890,7 +894,7 @@ function runVillage() {
     [4, -15],
     [13, -20],
     [24, -18],
-    [-20, -29],
+    [-24.88, -30.86],
     [7, -27],
     [-5, -26],
     [-10, -37],
@@ -1184,7 +1188,7 @@ function runVillage() {
   });
   zones.push(stall.interaction);
   const locals = residents({ scene, block, zones, show, detail, ridge, items });
-  const home = { x: 2.3, y: 0, z: -0.63, angle: -0.21, r: 2.35 };
+  const home = { x: 0.94, y: 0, z: 5.19, angle: -0.28, r: 3.05 };
   const guideZone = {
     ...home,
     label: "Talk to Paul Hendrie",
@@ -1289,12 +1293,43 @@ function runVillage() {
     lights,
   });
   const models = collection(scene, ship, trees, oakLeaves, visibilitySet);
+  const lesson = classroom(items),
+    table = shiptable(models.flagship, () => ship.children[0], items);
+  const demos = {
+    2: "Try a 30-second challenge",
+    6: "Annotate a sample text",
+    13: "Command the miniature fleet",
+    15: "Inspect the scout",
+    21: "March the Royal Lions",
+  };
+  function preview(id) {
+    panel.close();
+    paul.collapse();
+    goal = null;
+    keys.clear();
+    joy.x = joy.y = 0;
+    drag = null;
+    if (id === 2 || id === 6) {
+      sound.inside(true);
+      lesson(id);
+      return;
+    }
+    if (id === 21) fort.open(0);
+    else table.open(id);
+    sound.inside(true);
+  }
+  $("fleetGame").onclick = () => {
+    $("dock").close();
+    preview(13);
+  };
   const discovery = institute(items);
   const fort = strategy(items);
   const dock = dryDock(
     models.flagship,
     items.find((i) => i.id === "g-broadside"),
   );
+  rooms(scene, visibilitySet, texture, block, zone, () => preview(6));
+  sign(-4.37, 0.717, -9.19, "Analytica", 1.08);
   const warmth = contactShadows(
     walls,
     [timber, paving, brick],
@@ -1373,6 +1408,17 @@ function runVillage() {
     doors,
   });
   const paul = host({ show, arrive, places, canvas, stick: $("stick") });
+  const voyage = crossing(
+    scene,
+    () => {
+      arrive(0, 8);
+      pitch = -0.086;
+      keys.clear();
+      joy.x = joy.y = 0;
+      drag = null;
+    },
+    paul,
+  );
   function placeGuide() {
     const stop = paul.stop();
     if (!stop) {
@@ -1399,14 +1445,32 @@ function runVillage() {
     panel.scrollTop = 0;
   }
   function directory(name = "All projects", ids = items.map((_, i) => i)) {
+    const available = ids.filter((i) => demos[i]);
     show(
       name,
-      '<input id="search" placeholder="Search projects" aria-label="Search projects"><div id="results"></div>',
+      '<input id="search" placeholder="Search projects" aria-label="Search projects">' +
+        (available.length
+          ? '<button id="sampleFilter" aria-pressed="false">Try here · ' +
+            available.length +
+            " previews</button>"
+          : "") +
+        '<div id="results"></div>',
     );
+    let filtered = false;
+    const filter = $("sampleFilter");
+    if (filter)
+      filter.onclick = () => {
+        filtered = !filtered;
+        filter.textContent = filtered
+          ? "Show all projects"
+          : "Try here · " + available.length + " previews";
+        filter.setAttribute("aria-pressed", filtered);
+        list();
+      };
     function list() {
       let q = $("search").value.toLowerCase();
       $("results").innerHTML =
-        ids
+        (filtered ? available : ids)
           .filter((i) =>
             [items[i].title, items[i].tag].join(" ").toLowerCase().includes(q),
           )
@@ -1426,7 +1490,10 @@ function runVillage() {
     $("search").oninput = list;
     $("results").onclick = (e) => {
       let b = e.target.closest("button");
-      if (b) detail(+b.dataset.id, () => directory(name, ids));
+      if (b) {
+        if (filtered) preview(+b.dataset.id);
+        else detail(+b.dataset.id, () => directory(name, ids));
+      }
     };
   }
   function detail(i, back = () => directory()) {
@@ -1438,6 +1505,7 @@ function runVillage() {
         "</small><p>" +
         a.desc +
         "</p>" +
+        (demos[i] ? '<button id="try">' + demos[i] + "</button>" : "") +
         (a.url
           ? '<a target="_blank" rel="noopener" href="' +
             a.url +
@@ -1447,6 +1515,7 @@ function runVillage() {
           : "<p>In development · Preview only</p>") +
         '<button id="back">Browse projects</button>',
     );
+    if (demos[i]) $("try").onclick = () => preview(i);
     $("back").onclick = back;
   }
   $("close").onclick = () => panel.close();
@@ -1471,8 +1540,9 @@ function runVillage() {
           .join("") +
         '</div><button id="express">Go straight to the balcony ↑</button><button id="post">' +
         stories.label() +
-        "</button>",
+        '</button><button id="replay">Replay the boat arrival</button>',
     );
+    $("replay").onclick = voyage.play;
     $("post").onclick = stories.journal;
     $("plan").append(islandMap(places, p, land, yaw));
     content
@@ -1642,9 +1712,9 @@ function runVillage() {
     () => directory("Featured projects", [0, 2, 6, 8, 13, 30]),
     3.4,
   );
-  zone(-4, -6.6, "Try Speakathon", () => detail(2), 2.25);
+  zone(-4, -6.6, "Try Speakathon", () => preview(2), 2.25);
   zone(-8, -6.6, "Open Draft Lab", () => detail(0), 2.25);
-  zone(-6, -10, "Read with Analytica", () => detail(6), 2.4);
+  zone(-6, -10, "Read with Analytica", () => preview(6), 2.4);
   zone(
     6,
     -7.6,
@@ -1688,7 +1758,14 @@ function runVillage() {
   }
   $("action").onclick = interact;
   window.onkeydown = (e) => {
-    if (dock.active || fort.active || discovery.active) return;
+    if (
+      dock.active ||
+      fort.active ||
+      discovery.active ||
+      table.active ||
+      $("lesson").open
+    )
+      return;
     if (e.code === "Escape" && scoping && !panel.open) scope(false);
     if (panel.open || e.target.tagName === "INPUT") return;
     if (scoping && e.code === "BracketLeft") pointScope(bearing - 1);
@@ -1727,6 +1804,10 @@ function runVillage() {
   };
   let drag = null;
   canvas.onpointerdown = (e) => {
+    if (voyage.active) {
+      voyage.finish();
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, y: e.clientY, a: yaw, b: pitch };
     goal = null;
@@ -1798,6 +1879,7 @@ function runVillage() {
         [9, 1.15, -20.2, 0.52, "Read Paul’s notebook"],
         [6.88, 1.95, -22.34, 1.03, "Browse teaching tools"],
         [11.12, 1.95, -22.34, 1.03, "Browse creative tools"],
+        [-4.37, 1.01, -9.7, 0.48, "Annotate the article"],
         [-4, 1.39, -6.74, 0.45, "Try Speakathon"],
         [-8, 1, -7, 0.65, "Open Draft Lab"],
         [6, 1.55, -7.6, 1.06, "Inspect the starship"],
@@ -1847,7 +1929,7 @@ function runVillage() {
   }
   const key = (k) => Number(keys.has(k));
   function move(dt) {
-    if (seated || panel.open) {
+    if (seated || panel.open || $("lesson").open) {
       if (seated && !panel.open)
         yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 1.7;
       return;
@@ -1950,20 +2032,25 @@ function runVillage() {
   function loop(t) {
     if (ended) return;
     if (quality.sample(t, panel.open || document.hidden)) configure();
-    if (panel.open && t - last < 100) {
+    if ((panel.open || $("lesson").open) && t - last < 100) {
       requestAnimationFrame(loop);
       return;
     }
     const frameTime = Math.max(0, (t - last) / 1000);
     const dt = Math.min(0.05, frameTime);
     last = t;
+    if (table.active) {
+      table.render(renderer, dt);
+      requestAnimationFrame(loop);
+      return;
+    }
     if (discovery.active) {
       discovery.render(renderer, Math.min(0.25, frameTime));
       requestAnimationFrame(loop);
       return;
     }
     if (fort.active) {
-      fort.render(renderer);
+      fort.render(renderer, dt);
       requestAnimationFrame(loop);
       return;
     }
@@ -1972,20 +2059,30 @@ function runVillage() {
       requestAnimationFrame(loop);
       return;
     }
-    sound.inside(false);
+    sound.inside($("lesson").open);
     placeGuide();
     const oldX = p.x,
       oldZ = p.z,
       oldClimb = climb;
-    move(dt);
+    const sailing = voyage.active;
+    if (sailing) {
+      const look = voyage.update(t, p);
+      if (look) [yaw, pitch] = look;
+    } else move(dt);
     // Only count displacement caused by walking, never map jumps or telescope changes.
     const travelled =
-      oldClimb !== null && climb === null
+      sailing || (oldClimb !== null && climb === null)
         ? 0
         : Math.hypot(p.x - oldX, p.z - oldZ);
 
     lights.update(t, dusk, night, p.y > 10);
-    models.update(panel.open ? 0 : dt, p, guideZone, Boolean(paul.stop()));
+    if (!sailing || p.z < 9.1)
+      models.update(panel.open ? 0 : dt, p, guideZone, Boolean(paul.stop()));
+    else {
+      models.guide().position.set(home.x, 0, home.z);
+      models.guide().rotation.y = home.angle;
+      models.guide().visible = true;
+    }
     locals.update(panel.open ? 0 : dt, p, quality.level);
     life.update(dt, p);
     stall.update(panel.open ? 0 : dt, p);
@@ -2076,6 +2173,7 @@ function runVillage() {
   }
   Promise.all([ready, models.ready])
     .then(() => {
+      if (voyage.first()) voyage.play();
       loop(0);
       $("loading").remove();
     })

@@ -109,9 +109,19 @@
       width: 100%;
       border-radius: 10px;
     }
-    #drive {display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    #drive button {margin:0;text-align:center}
-    #drive [aria-pressed="true"] {background:#ffd17b;color:#173b37}
+    #drive {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    #drive button {
+      margin: 0;
+      text-align: center;
+    }
+    #drive [aria-pressed="true"] {
+      background: #ffd17b;
+      color: #173b37;
+    }
     dialog p {
       line-height: 1.55;
     }
@@ -191,7 +201,12 @@
         gap: 3px;
       }
     }
-    #volume { width: 100%; accent-color: #19635c; padding: 0; margin: 8px 0; }
+    #volume {
+      width: 100%;
+      accent-color: #19635c;
+      padding: 0;
+      margin: 8px 0;
+    }
     #audio[aria-pressed="true"] {
       background: #aa6728;
     }
@@ -533,11 +548,11 @@
         padding: 7px;
       }
     }
-    body:has(#dock[open], #strategy[open], #institute[open])
+    body:has(#table[open], #dock[open], #strategy[open], #institute[open])
       > :is(header, footer, #askPaul, #stick, #welcome) {
       visibility: hidden;
     }
-    :is(#dock, #strategy) {
+    :is(#dock, #strategy, #table) {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -558,11 +573,11 @@
       cursor: grab;
       overflow: hidden;
     }
-    :is(#dock, #strategy)::backdrop {
+    :is(#dock, #strategy, #table)::backdrop {
       background: transparent;
     }
-    :is(#dock, #strategy) .rail,
-    :is(#dock, #strategy) .deck {
+    :is(#dock, #strategy, #table) .rail,
+    :is(#dock, #strategy, #table) .deck {
       position: absolute;
       left: 4%;
       right: 4%;
@@ -571,31 +586,31 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    :is(#dock, #strategy) .rail {
+    :is(#dock, #strategy, #table) .rail {
       top: 4%;
       justify-content: space-between;
     }
-    :is(#dock, #strategy) .deck {
+    :is(#dock, #strategy, #table) .deck {
       bottom: 4%;
     }
-    :is(#dock, #strategy) h2 {
+    :is(#dock, #strategy, #table) h2 {
       font: normal clamp(26px, 4vw, 46px) Georgia;
       margin: 3px 0;
     }
-    :is(#dock, #strategy) small {
+    :is(#dock, #strategy, #table) small {
       color: #ffc078;
     }
-    :is(#dock, #strategy) p {
+    :is(#dock, #strategy, #table) p {
       width: 100%;
       text-shadow: 0 2px 6px black;
       margin: 0 0 5px;
     }
-    :is(#dock, #strategy) .angles {
+    :is(#dock, #strategy, #table) .angles {
       display: flex;
       gap: 4px;
     }
-    :is(#dock, #strategy) button,
-    :is(#dock, #strategy) a {
+    :is(#dock, #strategy, #table) button,
+    :is(#dock, #strategy, #table) a {
       font-size: 14px;
       border: 1px solid #9ab2c480;
       background: #0b2135ed;
@@ -605,49 +620,49 @@
       padding: 11px 14px;
       border-radius: 8px;
     }
-    :is(#dock, #strategy) button:hover {
+    :is(#dock, #strategy, #table) button:hover {
       background: #25445d;
     }
-    :is(#dock, #strategy) button[aria-pressed="true"] {
+    :is(#dock, #strategy, #table) button[aria-pressed="true"] {
       background: #bcf3ff;
       color: #132732;
     }
-    :is(#dock, #strategy) a {
+    :is(#dock, #strategy, #table) a {
       margin-left: auto;
       background: #ffbf6a;
       color: #102235;
     }
     @media (max-width: 790px), (max-height: 500px) {
-      :is(#dock, #strategy) .angles {
+      :is(#dock, #strategy, #table) .angles {
         width: 100%;
       }
-      :is(#dock, #strategy) .angles button {
+      :is(#dock, #strategy, #table) .angles button {
         flex: 1;
         text-align: center;
       }
-      :is(#dock, #strategy) button,
-      :is(#dock, #strategy) a {
+      :is(#dock, #strategy, #table) button,
+      :is(#dock, #strategy, #table) a {
         font-size: 12px;
         padding: 10px 6px;
       }
-      :is(#dock, #strategy) p {
+      :is(#dock, #strategy, #table) p {
         font-size: 13px;
       }
-      :is(#dock, #strategy) .deck {
+      :is(#dock, #strategy, #table) .deck {
         gap: 5px;
       }
-      :is(#dock, #strategy) small {
+      :is(#dock, #strategy, #table) small {
         letter-spacing: 1px;
       }
     }
     @media (max-height: 480px) {
-      :is(#dock, #strategy) p {
+      :is(#dock, #strategy, #table) p {
         display: none;
       }
-      :is(#dock, #strategy) .angles {
+      :is(#dock, #strategy, #table) .angles {
         width: auto;
       }
-      :is(#dock, #strategy) .rail {
+      :is(#dock, #strategy, #table) .rail {
         top: 2%;
       }
     }
@@ -828,6 +843,149 @@
         font-size: 19px;
       }
     }
+    #lesson button[hidden],
+    #lesson audio[hidden],
+    #march[hidden] {
+      display: none;
+    }
+    #lesson .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #lesson .bar button {
+      width: auto;
+      padding: 7px 11px;
+    }
+    #lesson h2 {
+      font-size: 26px;
+    }
+    #lesson :is(progress, audio, textarea) {
+      width: 100%;
+      accent-color: #17605b;
+    }
+    #lesson textarea {
+      margin: 8px 0;
+      resize: vertical;
+      font: inherit;
+      padding: 9px;
+      border: 1px solid #9e916d;
+      border-radius: 6px;
+    }
+    #lesson .paper {
+      background: #fffdf5;
+      padding: 14px;
+      margin: 12px 0 19px;
+      border-left: 3px solid #cf9955;
+    }
+    #lesson .paper button {
+      display: inline;
+      color: #26373b;
+      font: 19px/1.6 Georgia;
+      background: none;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+      margin: 0;
+      width: auto;
+    }
+    #lesson .paper button[aria-pressed="true"] {
+      background: #ffe098;
+    }
+    #lesson a,
+    #try,
+    #fleetGame,
+    #march {
+      background: #ffcd80;
+      color: #142f31;
+    }
+    #table p,
+    #strategy .deck p {
+      display: block;
+    }
+    @media (max-height: 480px) {
+      #table .deck,
+      #strategy .deck {
+        bottom: 1%;
+        gap: 3px;
+      }
+      #table p,
+      #strategy .deck p {
+        margin: 0;
+        font-size: 12px;
+      }
+    }
+    .sailing nav {
+      position: fixed;
+      right: 4%;
+      top: 20px;
+    }
+    .sailing nav button:not(#audio) {
+      display: none;
+    }
+    .sailing #audio {
+      width: auto;
+    }
+    .sailing #audio::after {
+      content: " Sound";
+      font-size: 13px;
+    }
+    .sailing
+      :is(.brand, nav button:not(#audio), footer, #stick, #askPaul, #welcome) {
+      visibility: hidden;
+    }
+    #crossing {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: grid;
+      align-content: end;
+      justify-items: center;
+      padding: 0 15px 5dvh;
+      background: linear-gradient(transparent 56%, #081f2edb);
+      text-align: center;
+    }
+    #crossing[hidden] {
+      display: none;
+    }
+    #crossing strong {
+      font: clamp(42px, 7vw, 80px) Georgia;
+      letter-spacing: -0.04em;
+      text-shadow: 0 3px 15px #09212a;
+    }
+    #crossing small {
+      letter-spacing: 0.27em;
+      color: #ffdd9f;
+    }
+    #crossing button {
+      margin-top: 15px;
+    }
+    #lesson .bar {
+      position: sticky;
+      top: -26px;
+      background: #faf4e4;
+      z-index: 2;
+    }
+    #sampleFilter {
+      padding: 9px 13px;
+      font-size: 14px;
+      background: #eedbb3;
+      color: #183c36;
+      box-shadow: none;
+    }
+    #sampleFilter[aria-pressed="true"] {
+      background: #28625a;
+      color: white;
+    }
+    #march:disabled {
+      opacity: 0.6;
+    }
+    @media (max-height: 550px) {
+      #lesson .bar {
+        position: static;
+      }
+    }
   </style>
   <div id="loading">The Nook<small>Coming ashore…</small></div>
   <canvas id="world"></canvas>
@@ -857,11 +1015,36 @@
   <button hidden id="askPaul" aria-label="Ask Paul Hendrie">
     <img alt="" /><span>Ask Paul</span>
   </button>
+  <div id="crossing" hidden>
+    <small>Paul Hendrie’s island</small><strong>The Nook</strong
+    ><button id="skip">Skip arrival →</button>
+  </div>
   <aside hidden id="welcome" aria-live="polite"></aside>
   <footer>
     <div class="pill" id="hint"></div>
     <button hidden id="action"></button>
   </footer>
+  <dialog id="lesson" aria-labelledby="lessonTitle">
+    <div class="bar">
+      <strong id="lessonTitle"></strong><button>Close ✕</button>
+    </div>
+    <section></section>
+    <a target="_blank" rel="noopener"></a>
+  </dialog>
+  <dialog id="table" aria-labelledby="tableTitle">
+    <div class="rail">
+      <div>
+        <small>Shipyard · Model table</small>
+        <h2 id="tableTitle"></h2>
+      </div>
+      <button>← Village</button>
+    </div>
+    <div class="deck">
+      <p aria-live="polite"></p>
+      <div class="angles"></div>
+      <a target="_blank" rel="noopener"></a>
+    </div>
+  </dialog>
   <dialog id="dock" aria-labelledby="dockTitle">
     <div class="rail">
       <div>
@@ -873,7 +1056,7 @@
     <div class="deck">
       <p aria-live="polite"></p>
       <div class="angles"></div>
-      <button id="power"></button
+      <button id="fleetGame">Fleet trial</button><button id="power"></button
       ><a target="_blank" rel="noopener">Play Broadside ↗</a>
     </div>
   </dialog>
@@ -888,7 +1071,8 @@
     <div class="deck">
       <p aria-live="polite"></p>
       <div class="angles"></div>
-      <a hidden target="_blank" rel="noopener"></a>
+      <button id="march" hidden>March</button
+      ><a hidden target="_blank" rel="noopener"></a>
     </div>
   </dialog>
   <dialog id="institute" aria-labelledby="hallHeading">

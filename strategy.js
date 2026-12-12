@@ -167,7 +167,18 @@ function realm() {
   const sun = new T.DirectionalLight(0xffedcf, 2.15);
   sun.position.set(3, 6, 4);
   scene.add(sun);
-  return { scene, camera };
+  const army = assemble(scene);
+  for (let i = -1; i <= 1; i++) {
+    army.drum(i * 0.15, 0.06, 0, 0.12, 0.12, 0.12, blue);
+    army.oval(i * 0.15, 0.16, 0, 0.105, 0.105, 0.105, gold);
+  }
+  army.plank(0, 0.32, 0, 0.019, 0.41, 0.019, wood);
+  army.plank(0.12, 0.455, 0, 0.24, 0.14, 0.022, blue);
+  const lions = army.finish();
+  const flag = assemble(scene);
+  flag.plank(1.652, 1.526, -1.16, 0.32, 0.19, 0.04, blue);
+  const captured = flag.finish();
+  return { scene, camera, lions, captured };
 }
 
 export function strategy(items) {
@@ -181,7 +192,45 @@ export function strategy(items) {
     index = -1,
     yaw,
     pitch;
+  const march = document.getElementById("march"),
+    still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let progress = 0,
+    stage = 0,
+    won = false;
+  function step() {
+    if (!still) march.disabled = true;
+    if (stage >= 2) {
+      select(0);
+      return;
+    }
+    if (stage === 0) {
+      stage = 1;
+      pitch = 0.78;
+      yaw = 0.06;
+      copy.textContent =
+        "The Royal Lions reach the bridge. Roll a die to take the frontier. You need 3 or more.";
+      march.textContent = "Roll die";
+    } else if (stage === 1) {
+      const roll = 1 + Math.floor(Math.random() * 6);
+      won = roll >= 3;
+      stage = won ? 2 : 3;
+      copy.textContent =
+        "You rolled " +
+        roll +
+        (won
+          ? ". The frontier flies your banner!"
+          : ". The defenders hold. Your Lions return to the castle.");
+      march.textContent = "Play again";
+    }
+    if (still) progress = stage === 1 ? 1 : won ? 2 : 0;
+  }
+  march.onclick = step;
   function select(n) {
+    stage = progress = 0;
+    won = false;
+    march.hidden = n !== 0;
+    march.disabled = false;
+    march.textContent = "March to bridge";
     index = n;
     yaw = 0.06;
     pitch = n === -1 ? 0.74 : 0.4;
@@ -257,19 +306,34 @@ export function strategy(items) {
     get active() {
       return panel.open;
     },
-    open() {
+    open(start = -1) {
       world ??= realm();
-      select(-1);
+      select(start);
       panel.showModal();
     },
-    render(renderer) {
+    render(renderer, dt) {
+      const moving = index === 0 && stage !== 0;
+      world.lions.visible = index === 0;
+      const target = stage === 1 ? 1 : won ? 2 : 0;
+      progress +=
+        Math.sign(target - progress) *
+        Math.min(Math.abs(target - progress), dt * 1.15);
+      const t = progress;
+      world.lions.position.set(
+        t < 1 ? -0.95 * (1 - t) : 1.48 * (t - 1),
+        0.24 + 0.24 * Math.sin(Math.PI * t) ** 2,
+        t < 1 ? 0.24 * (1 - t) : -0.61 * (t - 1),
+      );
+      world.captured.visible = won && progress >= 2;
+      march.disabled = progress !== target;
+
       const { camera, scene } = world;
-      const [x, z] = sites[index] || [0, 0],
-        y = index < 0 ? 0.448 : index === 1 ? 0.37 : 0.92;
+      const [x, z] = moving ? [0, 0] : sites[index] || [0, 0],
+        y = index < 0 || moving ? 0.448 : index === 1 ? 0.37 : 0.92;
       camera.aspect = innerWidth / innerHeight;
       camera.fov =
         (2 * Math.atan(0.48 / Math.min(1.42, camera.aspect)) * 180) / Math.PI;
-      const d = index < 0 ? 8.69 : 3.97;
+      const d = moving ? 6.9 : index < 0 ? 8.69 : 3.97;
       camera.position.set(
         x + d * Math.sin(yaw) * Math.cos(pitch),
         y + d * Math.sin(pitch),

@@ -11,7 +11,7 @@ export function host({ show, arrive, places, canvas, stick }) {
     [
       1,
       "Schoolhouse",
-      "I teach academic English. Step inside and try Speakathon at the microphone, or take a draft to the writing desk.",
+      "I teach academic English. Try a 30-second speaking challenge at the microphone or annotate a passage at the blackboard.",
     ],
     [
       2,
@@ -26,7 +26,7 @@ export function host({ show, arrive, places, canvas, stick }) {
     [
       4,
       "Shipyard",
-      "Tap the suspended ship to visit Broadside’s dry dock. Try powering up the engines, then explore the seven games on the plinths.",
+      "Tap the suspended ship to visit Broadside’s dry dock. Try the fleet trial, then look for Starship Explorer on the third plinth on the left.",
     ],
     [
       5,
@@ -36,7 +36,7 @@ export function host({ show, arrive, places, canvas, stick }) {
     [
       7,
       "Old Fort",
-      "Open the strategy room and choose a landmark on the miniature kingdom. Each one leads to a different game.",
+      "Choose the castle and march the Royal Lions across the bridge. Can you capture the frontier?",
     ],
     [
       8,
@@ -168,6 +168,11 @@ export function host({ show, arrive, places, canvas, stick }) {
   present();
   return {
     menu,
+    present,
+    reset() {
+      current = -1;
+      collapse();
+    },
     collapse,
     stop: () => stops[current]?.[0],
     greet: () => (current < 0 ? menu() : present()),
