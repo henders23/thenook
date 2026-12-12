@@ -86,3 +86,9 @@ Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The
 - Choose **Show me around** and Paul joins you at each of the nine stops. Tap him to reopen the current stop. Finishing the tour returns him to the waterfront.
 - Tap a nearby villager or use the interaction prompt to hear a recommendation. Finn fishes at the south end of the jetty, Nell reads on the orchard bench, Kit crosses between the school and workshop, and Bea walks along the shop lane.
 - `residents.js` holds the character models, project recommendations, routes and animation. Keep routes clear of walls and leave room for the visitor at every map destination. Reduced motion freezes the poses and Light mode limits visibility to 14 metres.
+
+## Character animation
+
+Run `npm run models -- --guide` to rebuild only Paul's `art/keeper.glb`. Keep the node names in sync with `collection.js`. The greeting rotates the upper arm at the shoulder and the forearm at the elbow. On the guided tour Paul turns to present the stop instead. Blinks animate the eyes independently of the frames.
+
+`characters.js` shares face and jacket profiles and a two-joint leg rig across the villagers. Pass the route distance in metres times 5.4 as the stride phase to `walk`. With reduced motion enabled, verify that the guide still changes locations, the walkers remain in place and the project prompts work.

@@ -102,7 +102,7 @@ const oil = 0x26242a,
   blue = 0x264556,
   dark = 0x222d32,
   boot = 0x49372d,
-  skin = 0xd68f69,
+  skin = 0xf2ab82,
   beard = 0x62534b,
   grey = 0x978779,
   brass = 0xd39748,
@@ -166,6 +166,20 @@ loft(
 );
 rod([0, 1.36, 0], [0, 1.53, 0.012], 0.076, 0.077, skin, 14);
 rod([0, 1.405, 0], [0, 1.423, 0], 0.103, 0.094, shade, 14);
+// Bound collar, stitched hem and a small brass lighthouse pin.
+rod([0, 1.4, 0], [0, 1.419, 0], 0.114, 0.098, 0x48454a, 18);
+loft(
+  [
+    [0.861, 0.241, 0.18],
+    [0.875, 0.24, 0.179],
+  ],
+  0x37343b,
+  16,
+  "y",
+  0.88,
+);
+box(0.136, 1.293, 0.134, 0.015, 0.042, 0.009, brass, 0, 0.38);
+box(0.136, 1.316, 0.134, 0.027, 0.008, 0.012, white, 0, 0.38);
 const body = bake("Tee");
 const arms = [];
 for (const s of [-1, 1]) {
@@ -183,6 +197,15 @@ for (const s of [-1, 1]) {
   );
   rod([s * 0.28, 1.19, 0.008], [s * 0.317, 1.032, 0.044], 0.068, 0.056, skin);
   ell(s * 0.316, 1.037, 0.046, 0.114, 0.126, 0.113, skin);
+  loft(
+    [
+      [1.139, 0.09, 0.092, 0.291 * s, 0.011],
+      [1.152, 0.091, 0.094, 0.289 * s, 0.011],
+    ],
+    0x403d43,
+  );
+  const sleeve = bake(s === 1 ? "Sleeve" : "Greeting", [x, 1.335, 0]);
+  arms.push(sleeve);
   rod([s * 0.316, 1.038, 0.045], [s * 0.326, 0.811, 0.1], 0.059, 0.042, skin);
   ell(s * 0.327, 0.779, 0.107, 0.096, 0.12, 0.067, skin);
   for (let f = 0; f < 4; f++) {
@@ -197,7 +220,10 @@ for (const s of [-1, 1]) {
     );
   }
   rod([s * 0.3, 0.798, 0.116], [s * 0.253, 0.745, 0.141], 0.024, 0.014, skin);
-  arms.push(bake(s === 1 ? "Sleeve" : "Greeting", [x, 1.335, 0]));
+  const pivot = [s * 0.316, 1.038, 0.045];
+  const lower = bake(s === 1 ? "Rest" : "Wave", pivot);
+  lower.position.sub(sleeve.position);
+  sleeve.add(lower);
 }
 loft(
   [
@@ -213,55 +239,124 @@ loft(
   skin,
   18,
 );
-// Paul's swept hair, rectangular frames and smile follow the Hideaway portraits.
-const hair = 0x46322a;
-ell(0, 1.734, -0.021, 0.267, 0.183, 0.24, hair);
-for (let i = -4; i < 5; i++)
-  ell(
-    0.023 * i,
-    1.773 + 0.025 * cos(i * 0.52),
-    0.071 - 0.002 * i * i,
-    0.058,
-    0.068,
-    0.081,
-    hair,
-    0.53,
+// Tint the cheeks and jaw on the face mesh, keeping the bridge of the nose clear.
+const faceGeo = parts.at(-1),
+  vertices = faceGeo.attributes.position,
+  tint = faceGeo.attributes.color;
+for (let i = 0; i < vertices.count; i++) {
+  const x = Math.abs(vertices.getX(i)),
+    y = vertices.getY(i),
+    z = vertices.getZ(i);
+  const flush =
+    Math.exp(-(((x - 0.077) / 0.04) ** 2 + ((y - 1.594) / 0.037) ** 2)) *
+    Math.max(0, z * 10);
+  const jaw = T.MathUtils.smoothstep(1.57 - y, 0, 0.1);
+  tint.setXYZ(
+    i,
+    tint.getX(i) * (1 - 0.21 * jaw),
+    tint.getY(i) * (1 - 0.34 * flush - 0.12 * jaw),
+    tint.getZ(i) * (1 - 0.18 * flush),
   );
+}
+const hair = 0x49342e;
+ell(0, 1.744, -0.031, 0.267, 0.163, 0.242, hair);
+ell(-0.019, 1.784, 0.062, 0.208, 0.077, 0.112, hair, 0.14);
+for (let i = -3; i <= 3; i++) {
+  const x = 0.029 * i;
+  ell(
+    x,
+    1.792 + 0.014 * cos(i * 0.8),
+    0.092 - 0.004 * i * i,
+    0.082,
+    0.036,
+    0.054,
+    i % 2 ? 0x543d34 : 0x64493e,
+    0.41 - i * 0.07,
+    8,
+  );
+}
 for (const s of [-1, 1]) {
   ell(0.123 * s, 1.614, 0.004, 0.047, 0.081, 0.044, skin);
-  ell(0.116 * s, 1.688, -0.022, 0.032, 0.132, 0.116, beard);
-  ell(0.052 * s, 1.642, 0.118, 0.052, 0.021, 0.013, white);
-  ell(0.05 * s, 1.642, 0.125, 0.019, 0.02, 0.009, hair);
-  ell(0.054 * s, 1.687, 0.112, 0.074, 0.014, 0.017, hair, -0.11 * s);
+  ell(0.132 * s, 1.612, 0.022, 0.02, 0.045, 0.01, 0xbf7257, 0, 6);
+  ell(0.117 * s, 1.688, -0.022, 0.032, 0.132, 0.116, beard);
+  for (let j = 0; j < 3; j++)
+    ell(
+      0.121 * s,
+      1.691 + j * 0.014,
+      0.035 - j * 0.004,
+      0.008,
+      0.056,
+      0.013,
+      grey,
+      0.18 * s,
+      5,
+    );
+  ell(0.055 * s, 1.687, 0.112, 0.075, 0.012, 0.015, hair, -0.11 * s);
   for (const d of [-1, 1]) {
-    box(0.055 * s, 1.642 + 0.032 * d, 0.14, 0.103, 0.008, 0.009, shade);
-    box((0.055 + 0.048 * d) * s, 1.642, 0.14, 0.008, 0.064, 0.009, shade);
+    box(
+      0.055 * s,
+      1.642 + 0.031 * d,
+      0.14,
+      0.09,
+      d === 1 ? 0.008 : 0.005,
+      0.007,
+      shade,
+    );
+    box((0.055 + 0.048 * d) * s, 1.642, 0.14, 0.006, 0.052, 0.007, shade);
+    for (const k of [-1, 1])
+      box(
+        (0.055 + 0.046 * d) * s,
+        1.642 + 0.028 * k,
+        0.14,
+        0.011,
+        0.006,
+        0.007,
+        shade,
+        -s * d * k * 0.78,
+      );
   }
   rod(
-    [s * 0.105, 1.663, 0.141],
+    [s * 0.104, 1.663, 0.14],
     [s * 0.126, 1.656, -0.023],
     0.004,
-    0.006,
+    0.005,
     shade,
   );
-  rod([s * 0.018, 1.625, 0.14], [s * 0.003, 1.63, 0.141], 0.004, 0.004, shade);
+  box(s * 0.099, 1.663, 0.145, 0.007, 0.004, 0.003, brass);
 }
-box(0, 1.657, 0.141, 0.024, 0.009, 0.009, shade);
-ell(0, 1.599, 0.137, 0.048, 0.044, 0.052, skin);
-for (let i = -4; i <= 4; i++)
-  box(
-    0.011 * i,
-    1.549 + i * i * 0.00076,
-    0.135 - 0.00074 * i * i,
-    0.012,
-    0.014 - 0.0005 * i * i,
-    0.009,
-    white,
-    0.132 * i,
-  );
+box(0, 1.656, 0.141, 0.024, 0.007, 0.009, shade);
+ell(0, 1.617, 0.131, 0.034, 0.072, 0.037, skin);
+ell(0, 1.599, 0.137, 0.044, 0.036, 0.05, skin);
+// Follow the curved cheek surface with a dark lip edge around the smile.
+for (let i = -5; i <= 5; i++) {
+  const x = 0.009 * i,
+    y = 1.55 + i * i * 0.00049,
+    z = 0.134 - 0.00039 * i * i;
+  box(x, y, z, 0.011, 0.023 - 0.00067 * i * i, 0.008, 0x984938, 0.105 * i);
+  if (Math.abs(i) < 5)
+    box(
+      x,
+      y + 0.001,
+      z + 0.004,
+      0.011,
+      0.012 - 0.00034 * i * i,
+      0.005,
+      white,
+      0.105 * i,
+    );
+}
 const head = bake("Paul", [0, 1.46, 0]);
-head.geometry.scale(1.23, 1.18, 1.23);
+for (const s of [-1, 1]) {
+  ell(0.05 * s, 1.642, 0.119, 0.052, 0.024, 0.014, white);
+  ell(0.05 * s, 1.642, 0.127, 0.021, 0.022, 0.009, hair, 0, 8);
+  ell(0.05 * s - 0.004, 1.646, 0.132, 0.006, 0.006, 0.003, 0xffffff, 0, 6);
+}
+const eyes = bake("Eyes", [0, 1.642, 0]);
+eyes.position.sub(head.position);
+head.add(eyes);
+head.scale.set(1.23, 1.18, 1.23);
 await save("keeper", [body, head, ...arms]);
+if (process.argv.includes("--guide")) process.exit(0);
 
 // A coastal oak with wind-bent leaders, fluted trunk and long surface roots.
 const bark = 0x74503b;

@@ -1,3 +1,4 @@
+import { features, jacket, leg, walk } from "./characters.js";
 import * as T from "three";
 import { assemble } from "./life.js";
 
@@ -20,8 +21,66 @@ function makeResident(scene, role, coat, skin, hair, hat) {
     arms = [],
     legs = [];
   const hip = seated ? 0.68 : 0.84;
-  torso.oval(0, hip + 0.23, 0, 0.45, 0.63, 0.33, coat);
-  torso.oval(0, hip + 0.4, 0, 0.51, 0.24, 0.315, coat);
+  jacket(torso, hip, coat);
+  const trim = fishing ? navy : hat;
+  for (const side of [-1, 1]) {
+    torso.plank(
+      side * 0.072,
+      hip + 0.391,
+      0.147,
+      0.059,
+      0.162,
+      0.024,
+      trim,
+      -side * 0.63,
+      0,
+      side * 0.19,
+    );
+    if (fishing)
+      torso.plank(
+        side * 0.118,
+        hip + 0.19,
+        0.135,
+        0.113,
+        0.057,
+        0.023,
+        0xa36224,
+        0,
+        0,
+        side * 0.4,
+      );
+  }
+  if (role === "gardener") {
+    torso.plank(0, hip + 0.206, 0.168, 0.28, 0.297, 0.021, 0xad713d);
+    torso.plank(0, hip + 0.165, 0.184, 0.19, 0.106, 0.021, 0xd59c62);
+    torso.plank(0.051, hip + 0.246, 0.197, 0.016, 0.141, 0.014, gold, -0.17);
+    face.oval(0, 0.139, -0.185, 0.202, 0.27, 0.15, hair);
+    for (let i = 0; i < 5; i++)
+      face.oval(
+        -0.095 + 0.037 * cos(i * 1.257),
+        0.3 + 0.037 * sin(i * 1.257),
+        0.18,
+        0.046,
+        0.046,
+        0.031,
+        cream,
+      );
+    face.oval(-0.095, 0.3, 0.199, 0.042, 0.042, 0.026, red);
+  }
+  if (role === "post") {
+    face.plank(0, 0.312, 0.193, 0.102, 0.058, 0.011, cream);
+    for (const side of [-1, 1])
+      face.plank(
+        0.024 * side,
+        0.315,
+        0.2,
+        0.06,
+        0.007,
+        0.006,
+        red,
+        0.55 * side,
+      );
+  }
   torso.drum(0, hip + 0.08, 0, 0.42, 0.07, 0.33, leather);
   torso.plank(0, hip + 0.08, 0.17, 0.08, 0.05, 0.021, gold);
   torso.drum(0, hip + 0.52, 0, 0.15, 0.19, 0.15, skin);
@@ -34,13 +93,32 @@ function makeResident(scene, role, coat, skin, hair, hat) {
     torso.plank(-0.224, hip + 0.06, 0.214, 0.24, 0.12, 0.019, 0xac6034);
     torso.plank(-0.224, hip + 0.025, 0.228, 0.04, 0.043, 0.015, gold);
   }
-  face.oval(0, 0.147, 0, 0.32, 0.398, 0.331, skin);
-  face.oval(0, 0.19, -0.05, 0.346, 0.385, 0.308, hair);
-  face.oval(0, 0.129, 0.164, 0.051, 0.059, 0.05, skin);
-  face.oval(0, 0.079, 0.152, 0.068, 0.014, 0.017, 0x702a24);
+  features(face, skin, hair);
   if (fishing) {
     face.oval(0, 0.034, 0.062, 0.285, 0.192, 0.228, hair);
-    face.oval(0, 0.097, 0.158, 0.14, 0.037, 0.034, hair);
+    for (const side of [-1, 1]) {
+      face.oval(
+        0.039 * side,
+        0.094,
+        0.163,
+        0.096,
+        0.038,
+        0.039,
+        hair,
+        -0.24 * side,
+      );
+      face.oval(
+        0.105 * side,
+        0.079,
+        0.084,
+        0.079,
+        0.157,
+        0.104,
+        hair,
+        -0.47 * side,
+      );
+    }
+    face.drum(0, 0.248, 0, 0.391, 0.011, 0.392, gold);
     face.oval(0, 0.31, 0, 0.365, 0.235, 0.365, hat);
     face.drum(0, 0.257, 0, 0.384, 0.084, 0.38, hat);
   } else if (seated) {
@@ -61,10 +139,8 @@ function makeResident(scene, role, coat, skin, hair, hat) {
   }
   for (const side of [-1, 1]) {
     const x = side * 0.064;
-    face.oval(x, 0.167, 0.153, 0.028, 0.032, 0.021, 0x241920);
-    face.oval(x, 0.204, 0.147, 0.066, 0.014, 0.016, hair, side * 0.1);
-    face.oval(side * 0.154, 0.133, 0, 0.044, 0.081, 0.05, skin);
     if (seated) {
+      face.oval(side * 0.157, 0.091, 0.017, 0.031, 0.052, 0.031, gold);
       face.add(
         new T.TorusGeometry(0.051, 0.006, 4, 12),
         x,
@@ -89,16 +165,12 @@ function makeResident(scene, role, coat, skin, hair, hat) {
       );
       torso.oval(side * 0.112, 0.091, 0.553, 0.174, 0.155, 0.276, leather);
     } else {
-      const limb = walking ? assemble(root) : torso,
-        y = walking ? 0 : hip,
-        offset = walking ? 0 : side * 0.115;
-      limb.oval(offset, y - 0.225, 0, 0.194, 0.542, 0.207, navy);
-      limb.oval(offset, y - 0.576, 0, 0.15, 0.477, 0.165, navy);
-      limb.oval(offset, y - 0.763, 0.04, 0.168, 0.15, 0.285, leather);
-      if (walking) {
-        const leg = limb.finish();
-        leg.position.set(side * 0.11, hip, 0);
-        legs.push(leg);
+      if (walking) legs.push(leg(root, side, hip, navy, leather));
+      else {
+        torso.oval(side * 0.115, hip - 0.225, 0, 0.194, 0.542, 0.207, navy);
+        torso.drum(side * 0.115, 0.241, 0, 0.164, 0.34, 0.178, navy);
+        torso.drum(side * 0.115, 0.403, 0, 0.175, 0.037, 0.183, leather);
+        torso.oval(side * 0.115, 0.079, 0.04, 0.168, 0.15, 0.285, leather);
       }
     }
     const arm = walking ? assemble(root) : torso,
@@ -107,6 +179,8 @@ function makeResident(scene, role, coat, skin, hair, hat) {
     arm.oval(ax, y - 0.151, 0.03, 0.153, 0.41, 0.164, coat, 0, -0.22);
     if (walking) {
       arm.oval(0, -0.414, 0.089, 0.113, 0.311, 0.123, coat, 0, -0.21);
+      arm.drum(0, -0.503, 0.111, 0.121, 0.047, 0.121, trim, 0, -0.21);
+      arm.oval(-side * 0.042, -0.565, 0.158, 0.045, 0.069, 0.051, skin);
       arm.oval(0, -0.57, 0.125, 0.11, 0.146, 0.103, skin);
       const m = arm.finish();
       m.position.set(side * 0.248, y + hip + 0.4, 0);
@@ -156,6 +230,34 @@ function makeResident(scene, role, coat, skin, hair, hat) {
         -side * 0.4,
       );
     }
+    for (const side of [-1, 1]) {
+      torso.oval(side * 0.184, 0.857, 0.367, 0.051, 0.094, 0.053, skin);
+      for (const t of [-1, 1])
+        torso.plank(
+          side * 0.106,
+          0.868 + t * 0.104,
+          0.389 - t * 0.065,
+          0.174,
+          0.01,
+          0.012,
+          gold,
+          0,
+          -0.56,
+          -side * 0.4,
+        );
+    }
+    torso.plank(
+      0.107,
+      0.862,
+      0.389,
+      0.064,
+      0.064,
+      0.016,
+      gold,
+      0.785,
+      -0.56,
+      -0.4,
+    );
     torso.plank(0, 0.868, 0.383, 0.037, 0.317, 0.047, leather, 0, -0.56);
   } else if (fishing) {
     torso.plank(0, 0.964, 0.354, 0.43, 0.045, 0.046, leather);
@@ -309,7 +411,8 @@ export function residents({ scene, block, zones, show, detail, ridge, items }) {
           if (!root.visible) continue;
           const speed =
             near || still ? 0 : Math.min(1, u * 3, (travel - u) * 3);
-          const stride = sin(distance * 5.4) * speed;
+          route.weight = T.MathUtils.damp(route.weight ?? speed, speed, 13, dt);
+          const phase = (backwards ? to - from - distance : distance) * 5.4;
           const target = near
             ? Math.atan2(p.x - pos.x, p.z - pos.z)
             : (backwards ? -1 : 1) *
@@ -318,12 +421,13 @@ export function residents({ scene, block, zones, show, detail, ridge, items }) {
           const delta = target - root.rotation.y;
           root.rotation.y +=
             Math.atan2(sin(delta), cos(delta)) * (1 - Math.exp(-7 * dt));
-          for (let i = 0; i < 2; i++) {
-            const swing = (i ? 1 : -1) * stride;
-            legs[i].rotation.x = 0.375 * swing;
-            arms[i].rotation.x = -0.34 * swing;
-          }
-          pos.y = 0.008 + 0.023 * speed - 0.047 * stride * stride;
+          pos.y = 0.008 + walk(legs, arms, phase, route.weight);
+          head.rotation.z = still ? 0 : 0.035 * speed * sin(phase);
+          head.rotation.x = still
+            ? 0
+            : near
+              ? 0.086 * sin(3.2 * clock)
+              : 0.025 * cos(phase * 2);
         } else if (root.visible) {
           if (rod) {
             // Pivot at the grip and keep the float on the water as the tip lifts.
@@ -340,6 +444,8 @@ export function residents({ scene, block, zones, show, detail, ridge, items }) {
             line.scale.y = (0.964 + 2.15 * sin(tilt) - line.position.y) / 2.34;
           }
           const reading = root === reader.root;
+          const nod = head.rotation.x,
+            glance = head.rotation.y;
           head.rotation.x = reading
             ? 0.48 + 0.035 * sin(clock * 1.3)
             : 0.15 + 0.11 * sin(clock * 1.6);
@@ -354,6 +460,10 @@ export function residents({ scene, block, zones, show, detail, ridge, items }) {
               0.86,
             );
             head.rotation.x = -0.08;
+          }
+          if (!still) {
+            head.rotation.x = T.MathUtils.damp(nod, head.rotation.x, 7, dt);
+            head.rotation.y = T.MathUtils.damp(glance, head.rotation.y, 7, dt);
           }
         }
       }

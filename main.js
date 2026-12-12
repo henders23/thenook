@@ -1951,7 +1951,7 @@ function runVillage() {
     placeGuide();
     move(dt);
     lights.update(t, dusk, night, p.y > 10);
-    models.update(dt, p, guideZone);
+    models.update(panel.open ? 0 : dt, p, guideZone, Boolean(paul.stop()));
     locals.update(panel.open ? 0 : dt, p, quality.level);
     life.update(dt, p);
     stall.update(panel.open ? 0 : dt, p);

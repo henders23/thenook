@@ -1,3 +1,4 @@
+import { features, jacket, leg, walk } from "./characters.js";
 import * as T from "three";
 import { assemble } from "./life.js";
 const { sin, cos, PI } = Math;
@@ -53,44 +54,44 @@ function bookCart(scene) {
 function bookseller(scene) {
   const person = new T.Group();
   scene.add(person);
-  const { oval, plank, drum, finish } = assemble(person),
+  const coat = assemble(person),
+    { oval, plank, drum, finish } = coat,
     skin = 0xae6545,
     hair = 0x352222;
-  oval(0, 1.05, 0, 0.45, 0.64, 0.33, 0x276764);
-  oval(0, 1.27, 0, 0.49, 0.22, 0.27, 0x276764);
+  jacket(coat, 0.86, 0x276764);
   drum(0, 0.94, 0, 0.413, 0.067, 0.323, wood);
   plank(0, 0.94, 0.17, 0.093, 0.057, 0.014, brass);
   drum(0, 1.37, 0, 0.132, 0.18, 0.135, skin);
-  oval(0, 1.53, 0, 0.31, 0.4, 0.32, skin);
-  oval(0, 1.56, -0.052, 0.347, 0.4, 0.3, hair);
-  oval(0, 1.53, -0.206, 0.23, 0.2, 0.21, hair);
-  oval(0, 1.51, 0.159, 0.048, 0.054, 0.052, skin);
-  oval(0, 1.456, 0.14, 0.068, 0.014, 0.018, 0x722e2b);
-  drum(0, 1.675, 0, 0.59, 0.042, 0.54, brass);
-  drum(0, 1.737, 0, 0.335, 0.134, 0.34, brass);
-  drum(0, 1.714, 0, 0.345, 0.048, 0.35, claret);
+  const face = assemble(person);
+  features(face, skin, hair);
+  face.oval(0, 0.149, -0.199, 0.224, 0.19, 0.203, hair);
+  face.oval(0.049, 0.254, 0.109, 0.192, 0.071, 0.092, hair, -0.31);
+  face.drum(0, 0.277, 0, 0.59, 0.042, 0.54, brass);
+  face.drum(0, 0.343, 0, 0.335, 0.134, 0.34, brass);
+  face.drum(0, 0.319, 0, 0.345, 0.048, 0.35, claret);
+  const arms = [];
   oval(0, 1.342, 0, 0.36, 0.116, 0.356, claret);
   plank(0.104, 1.215, 0.169, 0.088, 0.237, 0.04, claret, 0.2);
   for (const s of [-1, 1]) {
-    oval(0.061 * s, 1.548, 0.148, 0.029, 0.026, 0.018, 0x211917);
-    oval(0.143 * s, 1.477, 0.015, 0.039, 0.066, 0.042, brass);
-    oval(0.247 * s, 1.12, 0, 0.133, 0.42, 0.16, 0x276764, s * 0.18);
-    oval(0.262 * s, 0.88, 0.026, 0.103, 0.27, 0.11, skin);
-    oval(0.26 * s, 0.763, 0.05, 0.103, 0.128, 0.095, skin);
+    face.oval(0.147 * s, 0.09, 0.015, 0.039, 0.061, 0.042, brass);
+    const a = assemble(person);
+    a.oval(0, -0.158, 0, 0.144, 0.42, 0.16, 0x276764, s * 0.07);
+    a.oval(0.008 * s, -0.39, 0.039, 0.103, 0.29, 0.11, skin, 0, -0.28);
+    a.drum(0.009 * s, -0.474, 0.065, 0.115, 0.027, 0.118, brass, 0, -0.28);
+    a.oval(0.009 * s, -0.534, 0.079, 0.103, 0.128, 0.095, skin);
+    if (s < 0) {
+      a.plank(-0.009, -0.53, 0.082, 0.074, 0.29, 0.231, claret);
+      a.plank(-0.009, -0.53, 0.093, 0.057, 0.27, 0.227, linen);
+    }
+    const arm = a.finish();
+    arm.position.set(0.254 * s, 1.264, 0);
+    arms.push(arm);
   }
-  plank(-0.26, 0.75, 0.062, 0.07, 0.29, 0.231, claret);
-  plank(-0.26, 0.75, 0.073, 0.057, 0.27, 0.227, linen);
-  const body = finish();
-  const legs = [-1, 1].map((s) => {
-    const b = assemble(person);
-    b.oval(0, -0.237, 0, 0.19, 0.576, 0.229, navy);
-    b.oval(0, -0.585, 0, 0.139, 0.518, 0.168, navy);
-    b.oval(0, -0.792, 0.035, 0.16, 0.142, 0.284, wood);
-    const leg = b.finish();
-    leg.position.set(0.108 * s, 0.86, 0);
-    return leg;
-  });
-  return { person, legs, body };
+  finish();
+  const head = face.finish();
+  head.position.y = 1.393;
+  const legs = [-1, 1].map((s) => leg(person, s, 0.86, navy, wood));
+  return { person, legs, arms, head };
 }
 export function market({ scene, block, zone, sign, visibility, show, items }) {
   const cart = bookCart(scene);
@@ -98,7 +99,7 @@ export function market({ scene, block, zone, sign, visibility, show, items }) {
   block(-5.25, -0.78, 2, 0.96);
   sign(-5.25, 0.65, -0.364, "Mara’s Picks", 1.26);
   sign(-5.25, 0.65, -1.19, "Mara’s Picks", 1.26, PI);
-  const { person, legs, body } = bookseller(scene);
+  const { person, legs, arms, head } = bookseller(scene);
   const shelves = [
     ["I’d like to learn something", [10, 11, 2, 8, 4, 12, 7, 9, 1, 3, 0]],
     ["Take me on an adventure", [15, 13, 16, 20, 21, 14, 17, 18, 19]],
@@ -150,7 +151,7 @@ export function market({ scene, block, zone, sign, visibility, show, items }) {
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let time = 0,
-    step = 0;
+    clock = 0;
   return {
     interaction,
     update(dt, p) {
@@ -174,13 +175,20 @@ export function market({ scene, block, zone, sign, visibility, show, items }) {
             ? 1.477
             : -1.665
           : 0.38;
-      person.rotation.y +=
-        Math.atan2(sin(dir - person.rotation.y), cos(dir - person.rotation.y)) *
-        (1 - Math.exp(-8 * dt));
-      step += dt * walking * 4.3;
-      body.position.y = 0.028 * walking * Math.abs(cos(step));
-      legs[0].rotation.x = walking * 0.32 * sin(step);
-      legs[1].rotation.x = -legs[0].rotation.x;
+      if (!still)
+        person.rotation.y +=
+          Math.atan2(
+            sin(dir - person.rotation.y),
+            cos(dir - person.rotation.y),
+          ) *
+          (1 - Math.exp(-8 * dt));
+      if (!still) {
+        clock += dt;
+        person.position.y += walk(legs, arms, v * 2.23 * 5.4, walking);
+        arms[0].rotation.x -= 0.13;
+        head.rotation.x = near ? 0.076 * Math.sin(clock * 2.6) : 0.02;
+        head.rotation.y = near ? 0 : 0.16 * Math.sin(clock * 1.4);
+      }
       person.visible = p.distanceToSquared(person.position) < 32 ** 2;
     },
   };
