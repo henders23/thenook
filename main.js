@@ -1,3 +1,6 @@
+import { host } from "./host.js";
+import { bay } from "./bay.js";
+import { market } from "./market.js";
 import { collection } from "./collection.js";
 import { graphics, visibility } from "./graphics.js";
 import { catalogue } from "./fallback.js";
@@ -215,7 +218,7 @@ function runVillage() {
     }
     groups.clear();
   }
-  function sign(x, y, z, title, w = 2) {
+  function sign(x, y, z, title, w = 2, angle = 0) {
     let map = texture((g) => {
       g.canvas.height = 128;
       g.scale(1, 0.25);
@@ -236,6 +239,7 @@ function runVillage() {
     );
     m.position.set(x, y + ridge(z), z);
     scene.add(m);
+    m.rotation.y = angle;
     visibilitySet.prop(m, 22);
   }
   const walls = [],
@@ -421,6 +425,7 @@ function runVillage() {
     }
     box(x, y - 0.94, z, 1.6, 0.12, 0.47, cream);
   }
+  const stacks = [];
   function house(x, f, w, d, h, name, open = false, col = cream) {
     const z = f - d / 2;
     if (open) {
@@ -643,6 +648,12 @@ function runVillage() {
         box(a, 2, f - d - 0.27, 1.26, 0.067, 0.06, cream);
       }
       let a = x + w * 0.31;
+      if (
+        ["Schoolhouse", "Workshop", "Smuggler’s Rest", "Curious Shop"].includes(
+          name,
+        )
+      )
+        stacks.push([a, h + 2.67, f - d * 0.72 + 0.21]);
       box(a, h + 1, f - d * 0.72, 0.65, 2.45, 0.74, cream, brick);
       box(a, h + 2.25, f - d * 0.72, 0.86, 0.18, 0.96, brown);
       for (let s of [-1, 1])
@@ -1108,30 +1119,19 @@ function runVillage() {
   const life = harbour(scene),
     sound = ambience($("audio"));
   zones.push(life.interaction);
-  // A harbour guide in a yellow sou'wester at the end of the quay
-  function keeper(x, z) {
-    block(x, z, 0.52, 0.4);
-    zone(
-      x,
-      z,
-      "Ask the harbour guide",
-      () => {
-        show(
-          "Welcome ashore",
-          '<p>The bell marks the school. Across the lane you’ll find the workshop. My favourite view is from the lighthouse, up beyond the orchard.</p><button id="learn">Study · Schoolhouse</button><button id="play">Play · Shipyard</button><button id="invite">Meet friends · Inn</button><button id="rest">Unwind · Orchard</button>',
-        );
-        for (let [id, i] of [
-          ["learn", 1],
-          ["play", 4],
-          ["invite", 5],
-          ["rest", 8],
-        ])
-          $(id).onclick = () => arrive(...places[i].slice(1));
-      },
-      2.35,
-    );
-  }
-  keeper(2.3, -0.63);
+  const updateBay = bay(scene, stacks, sea);
+  const stall = market({
+    scene,
+    block,
+    zone,
+    sign,
+    visibility: visibilitySet,
+    show,
+    items,
+  });
+  zones.push(stall.interaction);
+  block(2.3, -0.63, 0.52, 0.4);
+  zone(2.3, -0.63, "Talk to Paul Hendrie", () => paul.menu(), 2.35);
   for (let side of [-1, 1])
     for (let z of [0, 6, 12]) {
       const x = side * 1.78;
@@ -1253,7 +1253,9 @@ function runVillage() {
     Inn: [22, 23, 24, 25],
     Workshop: [26, 27],
   };
+  const paul = host({ show, arrive, places, canvas, stick: $("stick") });
   function show(title, body) {
+    paul.collapse();
     goal = null;
     keys.clear();
     content.innerHTML = "<small>The Nook</small><h2>" + title + "</h2>" + body;
@@ -1737,6 +1739,7 @@ function runVillage() {
     lights.update(t, dusk, night, p.y > 10);
     models.update(dt, p);
     life.update(dt, p);
+    stall.update(panel.open ? 0 : dt, p);
     sound(p, yaw);
     lightSites.sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p));
     lamps.forEach((lamp, i) => {
@@ -1806,6 +1809,7 @@ function runVillage() {
         m.visible =
           m.position.distanceToSquared(p) <
           (quality.level === 0 ? 16 : 38) ** 2;
+    updateBay(panel.open ? 0 : dt, quality.level, night, cam);
     visibilitySet.refresh(p, quality.level, scoping);
     renderer.render(scene, cam);
     requestAnimationFrame(loop);

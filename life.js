@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // Merge rigid parts, keeping the animated joints separate.
-function assemble(parent) {
+export function assemble(parent) {
   const parts = [];
   function add(geometry, x, y, z, w, h, d, col, rz = 0, rx = 0, ry = 0) {
     geometry.scale(w, h, d);
@@ -18,6 +18,9 @@ function assemble(parent) {
     parts.push(geometry);
   }
   return {
+    add,
+    oval: (...a) => add(new T.SphereGeometry(0.5, 8, 5), ...a),
+    drum: (...a) => add(new T.CylinderGeometry(0.5, 0.5, 1, 12), ...a),
     ball: (...a) => add(new T.SphereGeometry(0.5, 12, 10), ...a),
     plank: (...a) => add(new T.BoxGeometry(), ...a),
     finish() {
@@ -31,44 +34,40 @@ function assemble(parent) {
     },
   };
 }
-function boat(scene, x, z, angle, color) {
-  const { plank, finish } = assemble(scene);
-  for (let i = -10; i <= 10; i++) {
-    let t = i / 11,
-      w = 0.8 * (1 - 0.87 * t * t),
-      y = 0.1 * t * t;
-    plank(0, y - 0.06, t * 2.5, w * 2, 0.15, 0.24, 0x825238);
-    for (let s of [-1, 1]) {
-      plank(
-        w * s,
-        y + 0.16,
-        t * 2.5,
-        0.115,
-        0.46,
-        0.31,
-        color,
-        -s * 0.19,
-        0,
-        s * Math.atan(-0.5568 * t),
-      );
-      plank(
-        (w + 0.047) * s,
-        y + 0.41,
-        t * 2.5,
-        0.14,
-        0.085,
-        0.306,
-        0xffe0b5,
-        0,
-        0,
-        s * Math.atan(-0.5568 * t),
+// Curve continuous boards along the keel, including the sheer at both ends.
+export function hull(builder, color) {
+  const width = (t) => 0.82 - 0.65 * t * t;
+  function board(side, y, w, h, c) {
+    const geo = new T.BoxGeometry(1, 1, 1, 1, 1, 14),
+      p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const t = 2 * p.getZ(i),
+        v = y + h * p.getY(i);
+      p.setXYZ(
+        i,
+        side
+          ? side * (width(t) + v * 0.2) + w * p.getX(i)
+          : 2 * width(t) * p.getX(i),
+        v + 0.15 * t * t,
+        2.45 * t,
       );
     }
-    if (i % 5 === 0 && Math.abs(i) < 10)
-      plank(0, 0.29, t * 2.5, w * 2, 0.08, 0.35, 0x9b5b31);
+    geo.computeVertexNormals();
+    builder.add(geo, 0, 0, 0, 1, 1, 1, c);
   }
-  plank(0, 0.17, 2.42, 0.54, 0.47, 0.12, color);
-  plank(0, 0.17, -2.42, 0.54, 0.47, 0.12, color);
+  board(0, -0.085, 1, 0.16, 0x805136);
+  for (const side of [-1, 1]) {
+    board(side, 0.14, 0.09, 0.54, color);
+    board(side, 0.41, 0.14, 0.07, 0xffdfa9);
+    builder.plank(0, 0.29, side * 2.44, 0.48, 0.56, 0.075, color);
+  }
+}
+function boat(scene, x, z, angle, color) {
+  const builder = assemble(scene),
+    { plank, finish } = builder;
+  hull(builder, color);
+  for (const t of [-0.54, 0, 0.54])
+    plank(0, 0.29, t * 2.45, 1.68 - 1.3 * t * t, 0.08, 0.35, 0x9b5b31);
   plank(0.21, 0.5, 0.08, 0.06, 0.06, 3.35, 0xba733b);
   plank(0.21, 0.5, 1.78, 0.19, 0.068, 0.64, 0xc58942);
   const m = finish();

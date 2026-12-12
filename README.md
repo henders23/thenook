@@ -13,7 +13,7 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
 - Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The note toggles optional synthesised harbour and fireplace sounds.
 
-Start at the jetty. The harbour guide offers four shortcuts, and Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
+Start at the jetty. Paul Hendrie offers a six-stop tour and four shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
 
 ## Lighthouse
 
@@ -23,7 +23,7 @@ On the balcony, choose Telescope & descent. The telescope has free look and four
 
 ## Scope
 
-The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The institute and fort are exterior studies. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. The keeper, oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or escorted walking tour.
+The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The institute and fort are exterior studies. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
 
 ## Scene modules
 
@@ -44,3 +44,9 @@ The gear menu offers Auto, Light, Balanced and High. Auto starts on Light for de
 Light caps the drawing buffer at 610,000 pixels and skips dynamic shadow maps and bump mapping. Balanced and High allow 1.12 and 2.2 million pixels respectively. All three share navigation, exhibits and collision geometry. If WebGL 2 cannot start or the graphics context is lost, a searchable project directory remains available.
 
 Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The shared oak canopy uses the generated cutout in `canopy.webp`. The shipped assets are included in the standalone build.
+
+## Waterfront and host
+
+- `host.js` handles Paul’s welcome and guided stops. The portraits and shoulder animation use the Hideaway’s illustrated guide assets and styling under `art/Hideaway-LICENSE.txt`. The 3D version is newly modelled in `art/model.mjs` and exported as `keeper.glb`.
+- `market.js` adds Mara, her cart and four rotating collections drawn from the linked projects. Keep the shelf indices in sync with items.json.
+- `bay.js` animates the launch, flock and chimney smoke. Light uses three birds and skips smoke. Reduced motion freezes the new ambient movement and disables the greeting animation.

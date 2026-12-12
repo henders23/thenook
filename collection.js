@@ -45,7 +45,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
     guide.rotation.y = -0.21;
     scene.add(guide);
     visibility.prop(guide, 19);
-    head = guide.getObjectByName("Skipper");
+    head = guide.getObjectByName("Paul");
     arm = guide.getObjectByName("Greeting");
     ship.add(scout);
     visibility.prop(ship, 15);
@@ -71,11 +71,11 @@ export function collection(scene, ship, trees, foliage, visibility) {
       if (still) return;
       elapsed += dt;
       const distance = Math.hypot(p.x - 2.3, p.z + 0.63);
-      if (distance < 5 && !inRange) {
+      if (distance < 10 && !inRange) {
         wave = 2.4;
         inRange = true;
       }
-      if (distance > 7) inRange = false;
+      if (distance > 11) inRange = false;
       const offset = Math.atan2(p.x - 2.3, p.z + 0.63) + 0.21;
       const target =
         distance < 7 && Math.abs(offset) < 1.68 ? offset * 0.72 : 0;

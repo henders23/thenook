@@ -45,9 +45,11 @@ export function weather(sky, sea, random) {
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`;
+  sea.material.uniforms.cutter = { value: new T.Vector4() };
   sea.material.fragmentShader =
     common +
     `
+ uniform vec4 cutter;
  void main(){
  vec3 ray=normalize(cameraPosition-v);
  vec2 p=v.xz;float t=time*.55;
@@ -62,6 +64,16 @@ export function weather(sky, sea, random) {
  c=mix(c,vec3(.55,.79,.96),fresnel*.82)+.09*a+froth*.12;
  c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.42,.46)))),180.);
  c+=.6*smoothstep(.39,.51,b+a*.33);
+ vec2 local=p-cutter.xy;
+ if(dot(local,local)<400.){
+  float aft=-dot(local,cutter.zw);
+  float beam=abs(dot(local,vec2(cutter.w,-cutter.z)));
+  float edge=beam-.32*max(aft+4.,0.);
+  float trail=smoothstep(-4.,-.5,aft)*(1.-smoothstep(3.,17.,aft));
+  float foam=1.-smoothstep(.0,.69,abs(edge+a*.53));
+  c*=.62+.38*smoothstep(.6,1.4,length(vec2(beam*.62,aft*.22)));
+  c=mix(c,vec3(.85,.96,.94),trail*foam*(.53+.44*a));
+ }
  c=mix(c,vec3(.36,.61,.83),smoothstep(45.,139.,distance(v,cameraPosition)));
  float shine=pow(max(0.,dot(ref,normalize(vec3(.83,.19,.63)))),125.);
  c=mix(c,c*vec3(.4,.25,.43)+vec3(.9,.25,.05)*(fresnel*.68+shine*1.4),dusk);
