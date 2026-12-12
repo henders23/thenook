@@ -1,3 +1,4 @@
+import { residents } from "./residents.js";
 import { landscape, roofline, cupola } from "./landscape.js";
 import { institute } from "./institute.js";
 import { strategy } from "./strategy.js";
@@ -1179,8 +1180,14 @@ function runVillage() {
     items,
   });
   zones.push(stall.interaction);
-  block(2.3, -0.63, 0.52, 0.4);
-  zone(2.3, -0.63, "Talk to Paul Hendrie", () => paul.menu(), 2.35);
+  const locals = residents({ scene, block, zones, show, detail, ridge, items });
+  const home = { x: 2.3, y: 0, z: -0.63, angle: -0.21, r: 2.35 };
+  const guideZone = {
+    ...home,
+    label: "Talk to Paul Hendrie",
+    run: () => paul.greet(),
+  };
+  zones.push(guideZone);
   for (let side of [-1, 1])
     for (let z of [0, 6, 12]) {
       const x = side * 1.78;
@@ -1352,6 +1359,23 @@ function runVillage() {
     Workshop: [26, 27],
   };
   const paul = host({ show, arrive, places, canvas, stick: $("stick") });
+  function placeGuide() {
+    const stop = paul.stop();
+    if (!stop) {
+      Object.assign(guideZone, home);
+      return;
+    }
+    const [, x, z] = places[stop];
+    const offset = stop === 10 ? 1.5 : stop === 8 ? 1.65 : 2;
+    const side = cam.aspect < 0.85 ? offset * 0.21 : stop === 9 ? 0.7 : 1;
+    Object.assign(guideZone, {
+      x: x + side,
+      z: z - offset,
+      y: ridge(z - offset),
+      angle: -Math.atan2(side, offset),
+      r: 1.15,
+    });
+  }
   function show(title, body) {
     paul.collapse();
     goal = null;
@@ -1731,6 +1755,20 @@ function runVillage() {
         inspectDock();
         return;
       }
+      const keeper = models.guide();
+      if (
+        keeper.visible &&
+        keeper.position.distanceToSquared(p) < 23 &&
+        ray.intersectObject(keeper, true).length
+      ) {
+        drag = null;
+        paul.greet();
+        return;
+      }
+      if (locals.talk(ray, p)) {
+        drag = null;
+        return;
+      }
       const v = ray.ray.direction.y < 0.1;
       const targets = [
         [0, 1.52, -28.8, 1.19, "Enter the Institute"],
@@ -1768,11 +1806,20 @@ function runVillage() {
     }
     drag = null;
   };
+  const neighbours = [guideZone, stall.interaction, ...locals.walkers];
+  // A map jump can place us alongside a walker. Always allow a step away.
+  function clearOfPeople(x, z) {
+    return neighbours.every(({ x: a, z: b }) => {
+      const next = (x - a) ** 2 + (z - b) ** 2;
+      return next > 0.45 ** 2 || next > (p.x - a) ** 2 + (p.z - b) ** 2;
+    });
+  }
   function safe(x, z) {
     return (
       land.some(
         ([a, b, w, d]) => Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= d / 2,
       ) &&
+      clearOfPeople(x, z) &&
       !walls.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d)
     );
   }
@@ -1901,9 +1948,11 @@ function runVillage() {
       requestAnimationFrame(loop);
       return;
     }
+    placeGuide();
     move(dt);
     lights.update(t, dusk, night, p.y > 10);
-    models.update(dt, p);
+    models.update(dt, p, guideZone);
+    locals.update(panel.open ? 0 : dt, p, quality.level);
     life.update(dt, p);
     stall.update(panel.open ? 0 : dt, p);
     sound(p, yaw);

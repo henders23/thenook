@@ -166,5 +166,10 @@ export function host({ show, arrive, places, canvas, stick }) {
   });
   document.querySelector("nav").addEventListener("click", collapse);
   present();
-  return { menu, collapse };
+  return {
+    menu,
+    collapse,
+    stop: () => stops[current]?.[0],
+    greet: () => (current < 0 ? menu() : present()),
+  };
 }

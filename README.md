@@ -80,3 +80,9 @@ Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The
 - `landscape.js` builds the orchard floor, paths, instanced grasses and flowers, limestone headlands and architectural details. The foliage breeze respects reduced motion.
 - `headland.js` uses fewer triangles for the distant hills in Light and Balanced modes. Check the skyline from the lighthouse when changing the terrain.
 - `atmosphere.js` and `main.js` coordinate sky, sea and lighting across day, sunset and night. The cutter reflection is an approximation in the water shader, avoiding a second scene render.
+
+## Meeting the villagers
+
+- Choose **Show me around** and Paul joins you at each of the nine stops. Tap him to reopen the current stop. Finishing the tour returns him to the waterfront.
+- Tap a nearby villager or use the interaction prompt to hear a recommendation. Finn fishes at the south end of the jetty, Nell reads on the orchard bench, Kit crosses between the school and workshop, and Bea walks along the shop lane.
+- `residents.js` holds the character models, project recommendations, routes and animation. Keep routes clear of walls and leave room for the visitor at every map destination. Reduced motion freezes the poses and Light mode limits visibility to 14 metres.

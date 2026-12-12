@@ -11,6 +11,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
   const loader = new GLTFLoader();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let display,
+    keeper,
     head,
     arm,
     elapsed = 0,
@@ -46,7 +47,7 @@ export function collection(scene, ship, trees, foliage, visibility) {
     guide.position.set(2.3, 0, -0.63);
     guide.rotation.y = -0.21;
     scene.add(guide);
-    visibility.prop(guide, 19);
+    keeper = guide;
     head = guide.getObjectByName("Paul");
     arm = guide.getObjectByName("Greeting");
     ship.add(scout);
@@ -72,16 +73,25 @@ export function collection(scene, ship, trees, foliage, visibility) {
   return {
     flagship: () => display,
     ready,
-    update(dt, p) {
+    guide: () => keeper,
+    update(dt, p, at) {
+      if (keeper.position.x !== at.x || keeper.position.z !== at.z) {
+        keeper.position.set(at.x, at.y, at.z);
+        keeper.rotation.y = at.angle;
+        head.rotation.y = 0;
+        inRange = false;
+      }
+      const distance = Math.hypot(p.x - at.x, p.z - at.z);
+      keeper.visible = distance < 19;
       if (still) return;
       elapsed += dt;
-      const distance = Math.hypot(p.x - 2.3, p.z + 0.63);
+
       if (distance < 10 && !inRange) {
         wave = 2.4;
         inRange = true;
       }
       if (distance > 11) inRange = false;
-      const offset = Math.atan2(p.x - 2.3, p.z + 0.63) + 0.21;
+      const offset = Math.atan2(p.x - at.x, p.z - at.z) - at.angle;
       const target =
         distance < 7 && Math.abs(offset) < 1.68 ? offset * 0.72 : 0;
       head.rotation.y = T.MathUtils.damp(head.rotation.y, target, 4, dt);
