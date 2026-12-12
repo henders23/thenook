@@ -23,7 +23,7 @@ On the balcony, choose Telescope & descent. The telescope has free look and four
 
 ## Scope
 
-The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The institute and fort are exterior studies. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Ships and characters are original procedural models. There is no checkout, shared village session or escorted walking tour.
+The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The institute and fort are exterior studies. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. The keeper, oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or escorted walking tour.
 
 ## Scene modules
 
@@ -36,3 +36,11 @@ The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the
 - `materials.js` reads the generated four-panel texture atlas in `surfaces.webp` and creates the contact shadow mask. Esbuild embeds the atlas in both the dev bundle and the standalone page.
 
 The independent snapshot in items.json uses the original catalogue order for display groups in main.js. Keep that order when editing. A null URL opens a preview only. Publishing changes here does not change the linked apps.
+
+## Laptop graphics
+
+The gear menu offers Auto, Light, Balanced and High. Auto starts on Light for devices reporting four or fewer logical processors or 4 GB or less of memory. Other devices start on Balanced. Two sustained slow samples below 27 fps reduce detail. Five above 54 fps increase it. Open menus and hidden tabs are excluded. A manual setting persists where browser storage is available.
+
+Light caps the drawing buffer at 610,000 pixels and skips dynamic shadow maps and bump mapping. Balanced and High allow 1.12 and 2.2 million pixels respectively. All three share navigation, exhibits and collision geometry. If WebGL 2 cannot start or the graphics context is lost, a searchable project directory remains available.
+
+Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The shared oak canopy uses the generated cutout in `canopy.webp`. The shipped assets are included in the standalone build.

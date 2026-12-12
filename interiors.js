@@ -147,71 +147,6 @@ export function furnish({
       cyl(x, 4.96, -23 + j * 0.67, 0.033, 2.77, 0.033, iron);
     box(x, 3.53, -23, 0.17, 0.12, 1.65, brass);
   }
-  const hull = 0x405364;
-  // Stepped keel, paired outriggers and a narrow observation deck.
-  box(-18, 3.52, -23, 7.45, 0.28, 0.49, iron);
-  for (let s of [-1, 1]) {
-    box(
-      -16.2,
-      3.62,
-      -23 + s * 0.32,
-      3.98,
-      0.21,
-      0.21,
-      ivory,
-      solid,
-      0,
-      s * 0.066,
-    );
-    box(
-      -16.2,
-      3.5,
-      -23 + s * 0.32,
-      3.98,
-      0.04,
-      0.22,
-      brass,
-      solid,
-      0,
-      s * 0.066,
-    );
-    for (let i = 0; i < 22; i++) {
-      box(
-        -20.6 + i * 0.29,
-        3.22 + i * 0.008,
-        -23 + s * (0.55 - i * 0.015),
-        0.19,
-        0.052,
-        0.06,
-        i % 4 ? blue : brass,
-        glow,
-      );
-    }
-    box(-19.17, 4.35, -23 + s * 0.36, 1.65, 0.07, 0.12, blue, glow);
-    for (let j = 0; j < 6; j++)
-      box(-20.6 + j * 0.27, 3.49, -23 + s * 1.31, 0.08, 0.49, 0.16, ivory);
-    for (let j = 0; j < 3; j++) {
-      cyl(
-        -20 + j * 0.46,
-        4.53,
-        -23 + s * 0.15,
-        0.04,
-        1.04 - j * 0.17,
-        0.04,
-        iron,
-      );
-      cyl(
-        -20 + j * 0.46,
-        5.05 - j * 0.085,
-        -23 + s * 0.15,
-        0.063,
-        0.075,
-        0.063,
-        0xff9129,
-        glow,
-      );
-    }
-  }
   // Exposed trusses frame the suspended display.
   for (let z of [-19, -22, -25, -27]) {
     box(-18, 5.72, z, 10.8, 0.21, 0.2, oak, timber);
@@ -233,43 +168,6 @@ export function furnish({
       cyl(-18 + side * 3.24, 4.74, z, 0.42, 0.097, 0.42, 0xffdd91, glow);
     }
   }
-  for (let j = 0; j < 12; j++) {
-    let x = -21.28 + j * 0.51,
-      w = 1.57 - j * 0.065;
-    box(x, 3.65, -23, 0.468, 0.82 - j * 0.026, w, j % 2 ? 0x6b7a83 : hull);
-    for (let s of [-1, 1]) {
-      box(
-        x,
-        3.66,
-        -23 + s * w * 0.51,
-        0.36,
-        0.07,
-        0.07,
-        j % 4 ? blue : 0xffc679,
-        glow,
-      );
-      box(x, 3.44, -23 + s * w * 0.52, 0.44, 0.12, 0.12, iron);
-    }
-  }
-  for (let s of [-1, 1]) {
-    box(-19.61, 3.55, -23 + s * 0.98, 2.8, 0.37, 0.55, iron);
-    for (let j = 0; j < 4; j++)
-      box(-20.61 + j * 0.55, 3.55, -23 + s * 1.27, 0.42, 0.23, 0.15, brass);
-    for (let j of [0, 0.76]) {
-      cyl(-21.44, 3.6, -23 + s * j, 0.53, 0.74, 0.53, iron, solid, Math.PI / 2);
-      cyl(-21.83, 3.6, -23 + s * j, 0.45, 0.06, 0.45, blue, glow, Math.PI / 2);
-    }
-  }
-  for (let i = 0; i < 4; i++)
-    box(
-      -19.2,
-      4.11 + 0.17 * i,
-      -23,
-      2.04 - i * 0.36,
-      0.18,
-      0.74 - i * 0.1,
-      i === 3 ? brass : hull,
-    );
   for (let s of [-1, 1])
     for (let j = 0; j < 4; j++) {
       const x = -18 + s * 4.27,

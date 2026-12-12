@@ -56,7 +56,9 @@ export function materials() {
       vec3 pt=(instanceMatrix*vec4(position,1.)).xyz;
       vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
       ${uv}
+      #ifdef USE_BUMPMAP
       vBumpMapUv=vMapUv;
+      #endif
     #endif
    `,
       );

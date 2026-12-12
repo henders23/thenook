@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "esbuild main.js --bundle --loader:.webp=dataurl --outfile=dist/game.js --servedir=.",
+    "models": "node art/model.mjs",
+    "dev": "esbuild main.js --bundle --loader:.webp=dataurl --loader:.glb=dataurl --outfile=dist/game.js --servedir=.",
     "build": "node build.js"
   },
   "dependencies": {

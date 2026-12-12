@@ -238,8 +238,43 @@ export function headland({
     }
     block(x, z, 0.55, 0.55);
   }
+  // Fractured bedding planes. One shared mesh for the entire cliff face.
+  const ledge = new T.CylinderGeometry(0.46, 0.55, 1, 8, 1);
+  const vertices = ledge.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      y = vertices.getY(i),
+      z = vertices.getZ(i);
+    const split = 1 + 0.13 * sin(13 * x + 7 * z) + 0.08 * cos(12 * z);
+    vertices.setXYZ(
+      i,
+      x * split + 0.085 * y,
+      y + 0.13 * x - 0.08 * z,
+      z * split,
+    );
+  }
+  ledge.computeVertexNormals();
+  for (let j = 0; j < 11; j++) {
+    const x = (j - 5) * 3.3,
+      z = -50.5 + cos(j * 1.7);
+    for (let layer = 0; layer < 3; layer++) {
+      shape(
+        ledge,
+        x + 0.23 * layer,
+        -2.24 + 0.78 * layer + 0.21 * sin(j),
+        z + 0.6 * layer,
+        5.3 + cos(j + layer),
+        1.12,
+        4.6,
+        [0x9d9686, 0xccba97, 0xeeddb7][layer],
+        rocks,
+        0.06 * sin(j),
+        0.3 * sin(j * 3 + layer),
+      );
+    }
+  }
   // Limestone outcrops stay clear of the summit path and the staircase.
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 48; i++) {
     const x = rand() * 34 - 17,
       z = -49 - rand() * 4;
     shape(

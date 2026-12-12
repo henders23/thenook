@@ -9,15 +9,16 @@ export function weather(sky, sea, random) {
   field.minFilter = field.magFilter = T.LinearFilter;
   field.needsUpdate = true;
   const common = `uniform sampler2D field;
- uniform float time,night,dusk;
+ uniform float time,night,dusk; uniform bool lean;
  varying vec3 v;
  float n(vec2 p){return texture2D(field,p/256.).r;}
- float f(vec2 p){return .53*n(p)+.26*n(2.1*p)+.14*n(4.3*p)+.07*n(9.4*p);}
+ float f(vec2 p){if(lean)return .7*n(p)+.3*n(2.1*p);return .53*n(p)+.26*n(2.1*p)+.14*n(4.3*p)+.07*n(9.4*p);}
  `;
   const time = sea.material.uniforms.time;
   for (const m of [sky, sea])
     Object.assign(m.material.uniforms, {
       time,
+      lean: { value: false },
       dusk: { value: 0 },
       field: { value: field },
     });
