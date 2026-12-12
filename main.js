@@ -1407,7 +1407,27 @@ function runVillage() {
     places,
     doors,
   });
-  const paul = host({ show, arrive, places, canvas, stick: $("stick") });
+  const paul = host({
+    show,
+    arrive,
+    places,
+    canvas,
+    stick: $("stick"),
+    items,
+    shelves,
+    demos,
+    preview,
+    detail,
+    nearest: () =>
+      places.reduce(
+        (best, [, x, z], i) =>
+          Math.hypot(x - p.x, z - p.z) <
+          Math.hypot(places[best][1] - p.x, places[best][2] - p.z)
+            ? i
+            : best,
+        0,
+      ),
+  });
   const voyage = crossing(
     scene,
     () => {

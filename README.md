@@ -17,6 +17,12 @@ On your first visit, a short boat ride takes you to the jetty. Skip it with Esca
 
 Meet Paul at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
 
+## Ask Paul
+
+Choose Ask Paul at the welcome card or from the village badge. Try “I teach academic writing to four students”, then “Another option”, “Compare the two” or “What about on my own?”. Use “What’s nearby?” for the nearest landmark. Project buttons open details, previews or the relevant location. Expand Tour & village shortcuts for the original tour.
+
+The guide matches questions against local topics, the catalogue and authored suggestions. It handles project and village questions within that scope. It keeps up to eight exchanges in the page’s memory. Start over or reload to clear the conversation. No questions are sent to a server. Run `node --test` to check the guide and sound behaviour.
+
 ## Try a project in the village
 
 Open Projects and choose **Try here** to jump to one of five interactive previews. Each project also keeps its link to the full experience.

@@ -1,7 +1,20 @@
+import { adviser } from "./adviser.js";
 import wave from "./art/paul-wave.webp";
 import point from "./art/paul-point.webp";
 
-export function host({ show, arrive, places, canvas, stick }) {
+export function host({
+  show,
+  arrive,
+  places,
+  canvas,
+  stick,
+  items,
+  shelves,
+  demos,
+  preview,
+  detail,
+  nearest,
+}) {
   const stops = [
     [
       10,
@@ -94,7 +107,10 @@ export function host({ show, arrive, places, canvas, stick }) {
           : "Next stop →") +
       '</button><button id="wander">' +
       (intro ? "Explore on my own" : "Look around") +
-      "</button></div>";
+      "</button>" +
+      (intro ? '<button id="talk">Ask Paul</button>' : "") +
+      "</div>";
+    if (intro) document.getElementById("talk").onclick = menu;
     document.getElementById("lead").onclick = advance;
     document.getElementById("wander").onclick = collapse;
   }
@@ -107,13 +123,13 @@ export function host({ show, arrive, places, canvas, stick }) {
     arrive(...places[stops[current][0]].slice(1));
     present();
   }
+  let ask = adviser(items, places, shelves, stops),
+    history = [];
   function menu() {
     collapse();
     show(
-      "Explore with Paul",
-      '<img class="paulPoint" alt="Paul Hendrie" src="' +
-        point +
-        '"><p>I’m Paul Hendrie. I work in university education and build tools for learning, alongside games I make for fun.</p><p>Where would you like to start?</p><button id="tour">' +
+      "Ask Paul",
+      '<div id="chat"><section id="dialogue" aria-live="polite" aria-relevant="additions"></section><div id="suggestions"></div><form id="question"><input autocomplete="off" aria-label="Ask Paul about the village" placeholder="What would you like to do?" maxlength="240" required><button>Ask</button></form><div class="privacy">Local guide · This visit only<button id="forget">Start over</button></div></div><details id="routes"><summary>Tour &amp; village shortcuts</summary><button id="tour">' +
         (current < 0
           ? "Take my nine-stop tour"
           : "Resume my tour · " + stops[current][1]) +
@@ -131,8 +147,101 @@ export function host({ show, arrive, places, canvas, stick }) {
               '<button data-visit="' + i + '">' + title + "</button>",
           )
           .join("") +
-        (current >= 0 ? '<button id="endTour">End tour</button>' : ""),
+        (current >= 0 ? '<button id="endTour">End tour</button>' : "") +
+        "</details>",
     );
+    const routes = document.getElementById("routes");
+    routes.open = current >= 0;
+    const log = document.getElementById("dialogue"),
+      options = document.getElementById("suggestions"),
+      form = document.getElementById("question"),
+      input = form.querySelector("input");
+    function button(parent, text, action) {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.onclick = action;
+      parent.append(b);
+    }
+    function answer(q) {
+      if (!q.trim()) return;
+      routes.open = false;
+      history.push({ q, response: ask(q, nearest()) });
+      history = history.slice(-8);
+      input.value = "";
+      draw();
+    }
+    function draw() {
+      log.replaceChildren();
+      options.replaceChildren();
+      const turns = history.length
+        ? history
+        : [
+            {
+              response: {
+                text: "I’m Paul Hendrie. Tell me a little about what you’re after and I’ll help you find a place to start.",
+                choices: [
+                  "I teach EAP",
+                  "A game with friends",
+                  "What’s nearby?",
+                  "About Paul",
+                ],
+              },
+            },
+          ];
+      for (const { q, response } of turns) {
+        if (q) {
+          const user = document.createElement("p");
+          user.className = "guest";
+          user.textContent = q;
+          log.append(user);
+        }
+        const row = document.createElement("div");
+        row.className = "reply";
+        const face = new Image();
+        face.alt = "Paul";
+        face.src = point;
+        const message = document.createElement("p");
+        message.textContent = response.text;
+        row.append(face, message);
+        log.append(row);
+      }
+      const r = turns.at(-1).response;
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      log.append(actions);
+      for (const id of r.ids || []) {
+        if (demos[id] && r.ids.length === 1)
+          button(actions, demos[id], () => preview(id));
+        button(actions, items[id].title + " →", () => {
+          detail(id, menu);
+          document.getElementById("back").textContent = "← Ask Paul";
+        });
+      }
+      if (r.place != null)
+        button(actions, "Visit " + places[r.place][0], () => {
+          current = -1;
+          collapse();
+          arrive(...places[r.place].slice(1));
+        });
+      for (const choice of r.choices)
+        button(options, choice, () => answer(choice));
+      const latest = actions.previousElementSibling;
+      log.scrollTop = Math.min(
+        log.scrollHeight,
+        latest.getBoundingClientRect().top - log.getBoundingClientRect().top,
+      );
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      answer(input.value);
+    };
+    document.getElementById("forget").onclick = () => {
+      history = [];
+      ask = adviser(items, places, shelves, stops);
+      input.value = "";
+      draw();
+    };
+    draw();
     document.getElementById("tour").onclick = () => {
       if (current < 0) advance();
       else {

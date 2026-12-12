@@ -483,10 +483,128 @@
       border-radius: 50%;
       background: #ffe4b5;
     }
-    .paulPoint {
-      width: 32%;
-      float: left;
-      margin: 0 12px 8px 0;
+    #talk {
+      background: #f2d39b;
+      color: #153e39;
+    }
+    #panel:has(#chat) {
+      padding: 18px 20px;
+      max-height: 92dvh;
+      width: min(555px, 95%);
+    }
+    #chat button {
+      font: 600 13px system-ui;
+      width: auto;
+      margin: 0;
+      padding: 10px 12px;
+      box-shadow: none;
+    }
+    #dialogue {
+      max-height: clamp(160px, 41dvh, 400px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 3px;
+    }
+    #dialogue p {
+      font: 15px/1.45 system-ui;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+    #dialogue .guest {
+      background: #e7e1cd;
+      border-radius: 14px 14px 2px 14px;
+      padding: 8px 13px;
+      width: fit-content;
+      max-width: 88%;
+      margin: 9px 0 10px auto;
+      font-size: 14px;
+    }
+    .reply {
+      display: flex;
+      gap: 12px;
+      align-items: start;
+      padding: 6px 0;
+    }
+    .reply img {
+      width: 57px;
+      height: 57px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: top;
+      background: #f4d59e;
+    }
+    #suggestions,
+    .actions,
+    #question,
+    .privacy {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 9px 0;
+      align-items: center;
+    }
+    #suggestions button {
+      color: #19514e;
+      background: transparent;
+      border: 1px solid #aebfb0;
+      border-radius: 20px;
+      padding: 8px 11px;
+    }
+    #suggestions button:hover {
+      background: #e2ebdc;
+    }
+    #question {
+      flex-wrap: nowrap;
+      align-items: stretch;
+    }
+    #question input {
+      cursor: text;
+      min-width: 0;
+      font-size: 16px;
+      background: #fffdf6;
+      border: 1px solid #baac91;
+    }
+    #question button {
+      padding: 10px 18px;
+    }
+    .privacy {
+      font-size: 12px;
+      justify-content: space-between;
+      color: #506456;
+    }
+    #chat #forget {
+      padding: 5px;
+      background: none;
+      text-decoration: underline;
+      color: inherit;
+    }
+    #routes {
+      border-top: 1px solid #d4c5a7;
+    }
+    #routes summary {
+      cursor: pointer;
+      padding: 13px 0 4px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    @media (max-width: 500px) {
+      #panel:has(#chat) {
+        padding: 14px;
+      }
+      .reply img {
+        width: 41px;
+        height: 41px;
+      }
+      #chat button {
+        font-size: 12px;
+      }
+      #dialogue p {
+        font-size: 14px;
+      }
+      #dialogue {
+        max-height: 36dvh;
+      }
     }
     body:has(#welcome:not([hidden])) footer {
       display: none;
