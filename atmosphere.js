@@ -9,14 +9,18 @@ export function weather(sky, sea, random) {
   field.minFilter = field.magFilter = T.LinearFilter;
   field.needsUpdate = true;
   const common = `uniform sampler2D field;
- uniform float time,night;
+ uniform float time,night,dusk;
  varying vec3 v;
  float n(vec2 p){return texture2D(field,p/256.).r;}
  float f(vec2 p){return .53*n(p)+.26*n(2.1*p)+.14*n(4.3*p)+.07*n(9.4*p);}
  `;
   const time = sea.material.uniforms.time;
   for (const m of [sky, sea])
-    Object.assign(m.material.uniforms, { time, field: { value: field } });
+    Object.assign(m.material.uniforms, {
+      time,
+      dusk: { value: 0 },
+      field: { value: field },
+    });
   sky.material.fragmentShader =
     common +
     `
@@ -29,7 +33,13 @@ export function weather(sky, sea, random) {
  float clouds=smoothstep(.51,.76,f(uv+.65*f(uv*2.)))*smoothstep(.0,.12,h);
  vec3 c=mix(vec3(1.,.85,.65),vec3(.036,.265,.64),pow(smoothstep(.0,.8,h),.29));
  c=mix(c,vec3(1.,.93,.83),clouds*.88)+vec3(1.,.81,.48)*(pow(s,22.)*.4+pow(s,900.));
- float stars=step(.997,n(floor(r.xy*440.)))*smoothstep(.05,.28,h);
+ vec3 gold=mix(vec3(1.,.42,.14),vec3(.075,.119,.32),smoothstep(.0,.61,h));
+ gold=mix(gold,vec3(1.,.52,.3),.74*clouds);
+ float eveningSun=max(0.,dot(r,normalize(vec3(.83,.19,.63))));
+ gold+=vec3(1.,.54,.17)*(pow(eveningSun,32.)+2.*pow(eveningSun,2200.));
+ c=mix(c,gold,dusk);
+ vec2 starCell=r.xy*183.;
+ float stars=step(.979,n(floor(starCell)+.5))*(1.-smoothstep(.0,.24,length(fract(starCell)-.5)))*smoothstep(.05,.28,h);
  c=mix(c,vec3(.009,.02,.061)+clouds*.018+stars*.9+pow(s,1800.),night);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -52,6 +62,8 @@ export function weather(sky, sea, random) {
  c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.42,.46)))),180.);
  c+=.6*smoothstep(.39,.51,b+a*.33);
  c=mix(c,vec3(.36,.61,.83),smoothstep(45.,139.,distance(v,cameraPosition)));
+ float shine=pow(max(0.,dot(ref,normalize(vec3(.83,.19,.63)))),125.);
+ c=mix(c,c*vec3(.4,.25,.43)+vec3(.9,.25,.05)*(fresnel*.68+shine*1.4),dusk);
  gl_FragColor=vec4(c*mix(1.,.072,night),1.);
  #include <colorspace_fragment>
  }`;
@@ -83,4 +95,72 @@ export function garden(texture, random) {
     side: T.DoubleSide,
     alphaTest: 0.43,
   });
+}
+
+// A shared additive halo for lanterns. The windows use emissive glass,
+// rather than a costly real-time point light for every pane.
+export function lanterns(scene, texture) {
+  const map = texture((g) => {
+    const fill = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+    for (const [r, c] of [
+      [0, "#fffddc"],
+      [0.12, "#ffba59cf"],
+      [0.35, "#ff8a2948"],
+      [1, "#ff8f2100"],
+    ])
+      fill.addColorStop(r, c);
+    g.fillStyle = fill;
+    g.fillRect(0, 0, 512, 512);
+  });
+  const halo = new T.SpriteMaterial({
+    map,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.19,
+  });
+  const glass = new T.MeshStandardMaterial({
+    color: 0x588594,
+    emissive: 0xffaf51,
+    emissiveIntensity: 0.035,
+  });
+  // Offset towards the camera to keep the glow centred on the lamp at any angle.
+  halo.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "gl_Position = projectionMatrix * mvPosition;",
+      "mvPosition.xyz-=normalize(mvPosition.xyz)*min(.18,length(mvPosition.xyz)*.12); gl_Position = projectionMatrix * mvPosition;",
+    );
+  };
+  function add(x, y, z, width) {
+    const sprite = new T.Sprite(halo);
+    sprite.scale.setScalar(width);
+    sprite.position.set(x, y, z);
+    scene.add(sprite);
+  }
+  const beam = new T.Mesh(
+    new T.ConeGeometry(4.2, 53, 32, 1, true)
+      .rotateZ(Math.PI / 2)
+      .translate(26.5, 0, 0),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying float fade;void main(){fade=1.-position.x/53.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying float fade;void main(){gl_FragColor=vec4(1.,.87,.52,.23*fade*fade);}`,
+    }),
+  );
+  beam.position.set(12, 14.95, -42);
+  beam.visible = false;
+  scene.add(beam);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return {
+    add,
+    glass,
+    update(t, dusk, night, above) {
+      halo.opacity = night ? 0.97 : dusk ? 0.72 : 0.12;
+      glass.emissiveIntensity = night ? 1.1 : dusk ? 0.62 : 0.035;
+      beam.visible = (night || dusk) && !above;
+      beam.rotation.y = still ? -1.1 : -t * 0.00028;
+    },
+  };
 }

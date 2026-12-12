@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "esbuild main.js --bundle --outfile=dist/game.js --servedir=.",
+    "dev": "esbuild main.js --bundle --loader:.webp=dataurl --outfile=dist/game.js --servedir=.",
     "build": "node build.js"
   },
   "dependencies": {

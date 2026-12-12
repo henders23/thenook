@@ -1,6 +1,8 @@
+import { waterfront } from "./waterfront.js";
+import { materials, contactShadows } from "./materials.js";
 import { harbour, ambience } from "./life.js";
 import { furnish } from "./interiors.js";
-import { weather, garden } from "./atmosphere.js";
+import { weather, garden, lanterns } from "./atmosphere.js";
 import * as T from "three";
 import items from "./items.json";
 const $ = (id) => document.getElementById(id),
@@ -38,9 +40,9 @@ function resize() {
 window.onresize = resize;
 resize();
 scene.fog = new T.FogExp2(0xffebd4, 0.009);
-const sun = new T.DirectionalLight(0xffe4bc, 2.35),
-  skyLight = new T.HemisphereLight(0xe3f0ff, 0xe7b589, 1.24);
-sun.position.set(31, 22, 6);
+const sun = new T.DirectionalLight(0xffe1ae, 2.95),
+  skyLight = new T.HemisphereLight(0xd2ebff, 0xffc594, 1.18);
+sun.position.set(28, 19, 14);
 sun.target.position.set(0, 0, -14);
 scene.add(sun, skyLight, sun.target);
 renderer.shadowMap.enabled = true;
@@ -90,48 +92,24 @@ function texture(draw) {
   m.wrapS = m.wrapT = T.RepeatWrapping;
   return m;
 }
-const stone = texture((g) => {
-  g.fillStyle = "#96816f";
-  g.fillRect(0, 0, 512, 512);
-  for (let j = 0; j < 12; j++)
-    for (let i = -1; i < 6; i++) {
-      g.fillStyle = pick(["#e8d9c0", "#ede1c9", "#d6c4ab", "#e4d0b7"]);
-      g.beginPath();
-      g.shadowColor = "#5d442d";
-      g.shadowBlur = 3;
-      g.shadowOffsetY = 2;
-      g.roundRect(
-        ((i + (j % 2) * 0.5) * 512) / 6,
-        (j * 512) / 12,
-        83,
-        40,
-        3 + rand() * 5,
-      );
-      g.fill();
-    }
-  g.shadowColor = "transparent";
-  for (let i = 0; i < 53000; i++) {
-    g.fillStyle = pick(["#63371514", "#ffffff33"]);
-    g.fillRect(rand() * 512, rand() * 512, 3, 2);
-  }
-});
-const wood = texture((g) => {
-  g.fillStyle = "#e8d5bb";
-  g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = pick(["#49271217", "#fff3"]);
-    g.fillRect(rand() * 512, rand() * 512, rand() * 230, rand() * 5);
-    let y = rand() * 512;
-    g.strokeStyle = pick(["#3d240e22", "#ffffff55"]);
-    g.beginPath();
-    g.moveTo(0, y);
-    g.bezierCurveTo(140, y + rand() * 42, 220, y - rand() * 42, 512, y);
-    g.stroke();
-  }
-});
+const lights = lanterns(scene, texture);
+const { brick, timber, paving, roof, ready } = materials();
 const foliage = garden(texture, rand),
   sprig = new T.PlaneGeometry();
 const outerRock = new T.IcosahedronGeometry(0.58, 1);
+const rockPts = outerRock.attributes.position;
+for (let i = 0; i < rockPts.count; i++) {
+  let x = rockPts.getX(i),
+    y = rockPts.getY(i),
+    z = rockPts.getZ(i),
+    n = 1 + 0.18 * sin(31 * x + 23 * y + 14 * z);
+  rockPts.setXYZ(i, x * n, y * n, z * n);
+}
+outerRock.computeVertexNormals();
+const rocks = brick.clone();
+rocks.flatShading = true;
+rocks.bumpScale = 0.012;
+
 const ridge = (z) => 1.45 * T.MathUtils.smoothstep(-z, 35, 37);
 const boxGeo = new T.BoxGeometry(),
   roundGeo = new T.CylinderGeometry(0.5, 0.5, 1, 16),
@@ -140,8 +118,6 @@ const boxGeo = new T.BoxGeometry(),
   ballGeo = new T.SphereGeometry(0.5, 24, 16);
 const groups = new Map(),
   solid = new T.MeshStandardMaterial(),
-  timber = new T.MeshStandardMaterial({ map: wood }),
-  brick = new T.MeshStandardMaterial({ map: stone }),
   glow = new T.MeshBasicMaterial();
 let root = scene;
 const teal = 0x237575,
@@ -163,6 +139,12 @@ function shape(
   ry = 0,
   rx = 0,
 ) {
+  if (
+    [0x244858, 0x264855, 0x314552, 0x80c6ce, 0x284957, 0x527982].includes(col)
+  ) {
+    mat = lights.glass;
+    col = 0xffffff;
+  }
   let o = new T.Mesh(geo, mat);
   o.position.set(x, y + (root === scene ? ridge(z) : 0), z);
   o.rotation.set(rx, ry, rz, "YXZ");
@@ -247,8 +229,10 @@ for (let [x, z, w, d] of land.slice(0, -1)) {
   for (let i = 0; i < uv.count; i++)
     uv.setXY(
       i,
-      (uv.getX(i) * w) / 4,
-      (uv.getY(i) * (i >= 8 && i < 16 ? d : 1.5)) / 4,
+      (uv.getX(i) * (Math.abs(geo.attributes.normal.getX(i)) > 0.5 ? d : w)) /
+        3.7,
+      (uv.getY(i) * (Math.abs(geo.attributes.normal.getY(i)) > 0.5 ? d : 1.5)) /
+        3.7,
     );
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++)
@@ -261,7 +245,7 @@ for (let [x, z, w, d] of land.slice(0, -1)) {
           -0.75 + 1.32 * Math.sqrt(Math.max(0, 1 - (pos.getX(i) / 2.34) ** 2)),
         );
   geo.computeVertexNormals();
-  const m = new T.Mesh(geo, brick);
+  const m = new T.Mesh(geo, paving);
   m.position.set(
     x,
     -0.75 + (w === 43 ? -0.007 : w === 35 ? 0.006 : w === 6 ? 0.009 : 0),
@@ -278,7 +262,7 @@ for (let i = 0; i < 40; i++)
     3.6,
     0.2,
     0.29,
-    pick([0xba8964, 0xd6a576, 0xbf926c]),
+    pick([0xe5b184, 0xf1c797, 0xd4a883]),
     timber,
   );
 for (let s of [-1, 1]) {
@@ -317,13 +301,13 @@ for (let [x, z, w, d] of land.slice(0, 4))
       shape(
         outerRock,
         a,
-        -0.92,
+        -0.97 - rand() * 0.14,
         b,
         1 + rand() * 2,
         1 + rand() * 1.15,
         2,
         pick([0xb3a189, 0xe3d5ba, 0x88796b]),
-        solid,
+        rocks,
         rand() * 0.4,
         rand() * 3,
       );
@@ -444,18 +428,20 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
         -side * 0.44,
       );
     }
-    cyl(x, h + 0.72, f + 0.08, 0.88, 0.14, 0.88, cream, solid, 0, 0, pi / 2);
-    cyl(x, h + 0.72, f + 0.18, 0.69, 0.1, 0.69, teal, solid, 0, 0, pi / 2);
-    for (let i = -2; i <= 2; i++)
-      box(
-        x,
-        h + 0.72 + i * 0.11,
-        f + 0.25,
-        0.54 - 0.028 * i * i,
-        0.04,
-        0.08,
-        cream,
-      );
+    if (!["Schoolhouse", "Workshop"].includes(name)) {
+      cyl(x, h + 0.72, f + 0.08, 0.88, 0.14, 0.88, cream, solid, 0, 0, pi / 2);
+      cyl(x, h + 0.72, f + 0.18, 0.69, 0.1, 0.69, teal, solid, 0, 0, pi / 2);
+      for (let i = -2; i <= 2; i++)
+        box(
+          x,
+          h + 0.72 + i * 0.11,
+          f + 0.25,
+          0.54 - 0.028 * i * i,
+          0.04,
+          0.08,
+          cream,
+        );
+    }
     box(x, h / 2, f - d, w, h, 0.24, col, brick);
     block(x, f - d, w, 0.24);
     for (let s of [-1, 1]) {
@@ -500,38 +486,27 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
       w * 0.58 + 0.3,
       0.23,
       d + 0.9,
-      0xbd5934,
-      timber,
+      0xffffff,
+      roof,
       -s * slope,
     );
-    for (let j = 0; j <= w * 1.5; j++)
-      box(
-        x + (s * j) / 3,
-        h + w * 0.235 - j * 0.157 + 0.12,
-        z,
-        0.105,
-        0.09,
-        d + 0.94,
-        0xdf8451,
-        solid,
-        -s * slope,
-      );
-    for (let j = 0; j <= d * 3 + 2; j++)
-      box(
-        x + (s * w) / 4,
-        h + w * 0.117 + 0.11,
+    for (let j = 0; j <= Math.floor(d * 3) + 2; j++) {
+      cyl(
+        x + s * (w * 0.512 + 0.06),
+        h - 0.015,
         f + 0.36 - j / 3,
-        w * 0.58 + 0.3,
-        0.075,
-        0.087,
-        pick([0xc55f32, 0xde7342, 0xb04929]),
+        0.18,
+        0.39,
+        0.18,
+        pick([0xc8744b, 0xb45d3a, 0xaf5534]),
         solid,
-        -s * slope,
+        -s * (pi / 2 + 0.44),
       );
+    }
     box(x + s * w * 0.5, h - 0.1, z, 0.22, 0.25, d + 0.6, brown);
   }
   for (let j = 0; j < 18; j++)
-    box(x, h + j * w * 0.013, z, w * (1 - j / 18), w * 0.0132, d, col, solid);
+    box(x, h + j * w * 0.013, z, w * (1 - j / 18), w * 0.0132, d, col, brick);
   if (open) {
     for (let side of [-1, 1]) {
       for (let j = 0; j < 4; j++)
@@ -599,6 +574,7 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
         0xffdc85,
         glow,
       );
+      lights.add(x + s * (w / 2 - 2.05), 2.05, f + 0.74, 1.85);
       box(x + s * (w / 2 - 2.05), 2.81, f + 0.4, 0.08, 0.09, 0.46, iron);
     }
     for (let j = 0; j < 15; j++)
@@ -617,8 +593,8 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
   if (name)
     sign(
       x,
-      name === "Institute" ? 3.72 : h - 0.49,
-      f + 0.29,
+      name === "Workshop" ? 3.46 : name === "Institute" ? 3.72 : h - 0.49,
+      name === "Workshop" ? -3.37 : f + 0.29,
       name,
       Math.min(w * 0.55, 3),
     );
@@ -639,31 +615,49 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
     for (let s of [-1, 1])
       cyl(a, h + 2.49, f - d * 0.72 + s * 0.21, 0.28, 0.36, 0.28, 0x99402a);
   }
-  for (let j = 0; j < 38; j++) {
-    let t = rand(),
-      u = x - w * 0.48 + w * 0.25 * t;
-    shape(
-      sprig,
-      u,
-      h - 0.24 - rand() * (1.9 - 1.75 * t),
-      f + 0.4,
-      0.79,
-      0.74,
-      1,
-      pick([0x576323, 0x934246, 0xe32c6c, 0xf96094, 0x456632]),
-      foliage,
-      rand(),
-    );
-  }
+  if (name !== "Schoolhouse" && name !== "Workshop")
+    for (let j = 0; j < 38; j++) {
+      let t = rand(),
+        u = x - w * 0.48 + w * 0.25 * t;
+      shape(
+        sprig,
+        u,
+        h - 0.24 - rand() * (1.9 - 1.75 * t),
+        f + 0.4,
+        0.79,
+        0.74,
+        1,
+        pick([0x576323, 0x934246, 0xe32c6c, 0xf96094, 0x456632]),
+        foliage,
+        rand(),
+      );
+    }
   pot(x + w * 0.5 - 0.4, f + 0.6);
 }
 house(-6, -5, 8, 7, 4.2, "Schoolhouse", true);
 house(6, -5, 8, 7, 4.65, "Workshop", true);
-for (let s of [-1, 1])
-  box(-6 + 0.53 * s, 6.65, -5, 0.32, 1.66, 0.52, cream, brick);
-box(-6, 7.52, -5, 1.65, 0.25, 0.95, 0xa6482a);
-cyl(-6, 6.78, -5, 0.55, 0.61, 0.55, gold);
-cyl(-6, 6.48, -5, 0.75, 0.12, 0.75, gold);
+waterfront({
+  shape,
+  box,
+  cyl,
+  leaf,
+  sign,
+  solid,
+  timber,
+  brick,
+  roof,
+  glow,
+  ballGeo,
+  teal,
+  cream,
+  iron,
+  gold,
+  brown,
+  sprig,
+  foliage,
+  rand,
+});
+for (let x of [3.27, 8.73]) block(x, -3.98, 0.22, 0.22);
 box(-6, 2.1, -11.78, 5, 2.4, 0.1, brown);
 box(-6, 2.1, -11.69, 4.8, 2.2, 0.1, 0x214237);
 function desk(x, z) {
@@ -803,6 +797,7 @@ for (let [x, z] of [
   [6, -37],
 ]) {
   cyl(x, 1.55, z, 0.09, 3.1, 0.09, iron);
+  lights.add(x, 3.22 + ridge(z), z + 0.16, 2.5);
   cyl(x, 3.22, z, 0.34, 0.53, 0.34, 0xffdc8c, glow);
   shape(coneGeo, x, 3.62, z, 0.6, 0.33, 0.6, iron);
   block(x, z, 0.1, 0.1);
@@ -848,6 +843,11 @@ for (let i = 0; i < 30; i++) {
   let x = -3.9 + 0.26 * (i + 0.5),
     y = 4.65 + 0.069 * x * x;
   box(x, y, -4.88, 0.28, 0.024, 0.024, brown, solid, Math.atan(0.138 * x));
+  if (!(i % 2)) {
+    cyl(x, y - 0.105, -4.855, 0.024, 0.2, 0.024, iron);
+    shape(ballGeo, x, y - 0.21, -4.855, 0.116, 0.145, 0.116, 0xffdf9b, glow);
+    lights.add(x, y - 0.21, -4.855, 0.85);
+  }
   if (i % 2)
     shape(
       coneGeo,
@@ -1105,6 +1105,26 @@ function keeper(x, z) {
   );
 }
 keeper(2.3, -0.63);
+for (let side of [-1, 1])
+  for (let z of [0, 6, 12]) {
+    const x = side * 1.78;
+    cyl(x, 0.91, z, 0.175, 0.28, 0.175, 0xffda82, glow);
+    cyl(x, 1.065, z, 0.23, 0.05, 0.23, iron);
+    shape(coneGeo, x, 1.16, z, 0.29, 0.16, 0.29, teal);
+    for (let j = 0; j < 4; j++)
+      cyl(
+        x + 0.088 * cos((j * pi) / 2),
+        0.91,
+        z + 0.088 * sin((j * pi) / 2),
+        0.021,
+        0.29,
+        0.021,
+        iron,
+      );
+    lights.add(x, 0.91, z, 1.25);
+  }
+lights.add(12, 14.95, -40.45, 6);
+
 const lightSites = [
   [-18, -22],
   [-7, -20],
@@ -1112,6 +1132,8 @@ const lightSites = [
   [-6, -7],
   [6, -7],
   [0, 1],
+  [-5, -3],
+  [5, -3],
   [28, -20],
 ].map(([x, z]) => new V(x, 2.8, z));
 const lamps = Array.from({ length: 3 }, () => {
@@ -1119,6 +1141,7 @@ const lamps = Array.from({ length: 3 }, () => {
   scene.add(lamp);
   return lamp;
 });
+contactShadows(walls, [timber, paving, brick]);
 flush();
 const panel = $("panel"),
   content = $("content"),
@@ -1127,6 +1150,7 @@ const panel = $("panel"),
 let yaw = 0,
   pitch = -0.055,
   seated = false,
+  dusk = false,
   night = false,
   active = null,
   spin = false,
@@ -1243,17 +1267,28 @@ $("travel").onclick = () => {
       (b) => (b.onclick = () => arrive(...places[b.dataset.stop].slice(1))),
     );
 };
-$("light").onclick = () => {
-  night = !night;
+function setLighting(phase) {
+  dusk = phase === 1;
+  night = phase === 2;
+  sky.material.uniforms.dusk.value = sea.material.uniforms.dusk.value = +dusk;
+  sun.position.set(28, dusk ? 7 : 19, 14);
+  renderer.shadowMap.needsUpdate = true;
 
   sky.material.uniforms.night.value = sea.material.uniforms.night.value =
     +night;
-  sun.intensity = night ? 0.36 : 2.35;
-  sun.color.set(night ? 0x779aff : 0xffe4bc);
-  skyLight.intensity = night ? 0.29 : 1.24;
-  scene.fog.color.set(night ? 0x12233e : 0xffebd4);
-  $("light").textContent = night ? "☀" : "☾";
-};
+  sun.intensity = night ? 0.55 : dusk ? 2.5 : 2.95;
+  sun.color.set(night ? 0x779aff : dusk ? 0xffa15c : 0xffe1ae);
+  skyLight.intensity = night ? 0.48 : dusk ? 0.82 : 1.18;
+  scene.fog.color.set(night ? 0x12233e : dusk ? 0xff9c66 : 0xffebd4);
+  $("light").textContent = night ? "☀" : dusk ? "☾" : "◒";
+  $("light").title = $("light").ariaLabel = night
+    ? "Switch to daylight"
+    : dusk
+      ? "Switch to night"
+      : "Switch to sunset";
+}
+setLighting(1);
+$("light").onclick = () => setLighting(night ? 0 : dusk ? 2 : 1);
 for (let [name, x, z] of places) {
   if (!shelves[name] || name === "Workshop") continue;
   zone(
@@ -1452,6 +1487,7 @@ function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   move(dt);
+  lights.update(t, dusk, night, p.y > 10);
   life.update(dt, p);
   sound(p, yaw);
   lightSites.sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p));
@@ -1459,8 +1495,8 @@ function loop(t) {
     const site = lightSites[i];
     lamp.position.copy(site);
     lamp.intensity =
-      (night ? 23 : site.z < -19 ? 9 : 2) *
-      (1 - T.MathUtils.smoothstep(site.distanceTo(p), 5, 10));
+      (night ? 32 : dusk ? 18 : site.z < -19 ? 9 : 2) *
+      (1 - T.MathUtils.smoothstep(site.distanceTo(p), 6, 14));
   });
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   sky.position.copy(p);
@@ -1498,5 +1534,13 @@ function loop(t) {
   renderer.render(scene, cam);
   requestAnimationFrame(loop);
 }
-loop(0);
-$("loading").remove();
+ready
+  .then(() => {
+    loop(0);
+    $("loading").remove();
+  })
+  .catch((error) => {
+    console.error(error);
+    $("loading").textContent =
+      "Could not load the village. Please reopen the file.";
+  });

@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const bundle = await build({
   entryPoints: ["main.js"],
   bundle: true,
+  loader: { ".webp": "dataurl" },
   minify: true,
   write: false,
   legalComments: "inline",

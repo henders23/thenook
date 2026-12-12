@@ -148,7 +148,91 @@ export function furnish({
     box(x, 3.53, -23, 0.17, 0.12, 1.65, brass);
   }
   const hull = 0x405364;
-  shape(ballGeo, -18, 3.62, -23, 7.75, 1.06, 1.45, hull);
+  // Stepped keel, paired outriggers and a narrow observation deck.
+  box(-18, 3.52, -23, 7.45, 0.28, 0.49, iron);
+  for (let s of [-1, 1]) {
+    box(
+      -16.2,
+      3.62,
+      -23 + s * 0.32,
+      3.98,
+      0.21,
+      0.21,
+      ivory,
+      solid,
+      0,
+      s * 0.066,
+    );
+    box(
+      -16.2,
+      3.5,
+      -23 + s * 0.32,
+      3.98,
+      0.04,
+      0.22,
+      brass,
+      solid,
+      0,
+      s * 0.066,
+    );
+    for (let i = 0; i < 22; i++) {
+      box(
+        -20.6 + i * 0.29,
+        3.22 + i * 0.008,
+        -23 + s * (0.55 - i * 0.015),
+        0.19,
+        0.052,
+        0.06,
+        i % 4 ? blue : brass,
+        glow,
+      );
+    }
+    box(-19.17, 4.35, -23 + s * 0.36, 1.65, 0.07, 0.12, blue, glow);
+    for (let j = 0; j < 6; j++)
+      box(-20.6 + j * 0.27, 3.49, -23 + s * 1.31, 0.08, 0.49, 0.16, ivory);
+    for (let j = 0; j < 3; j++) {
+      cyl(
+        -20 + j * 0.46,
+        4.53,
+        -23 + s * 0.15,
+        0.04,
+        1.04 - j * 0.17,
+        0.04,
+        iron,
+      );
+      cyl(
+        -20 + j * 0.46,
+        5.05 - j * 0.085,
+        -23 + s * 0.15,
+        0.063,
+        0.075,
+        0.063,
+        0xff9129,
+        glow,
+      );
+    }
+  }
+  // Exposed trusses frame the suspended display.
+  for (let z of [-19, -22, -25, -27]) {
+    box(-18, 5.72, z, 10.8, 0.21, 0.2, oak, timber);
+    for (let side of [-1, 1]) {
+      box(
+        -18 + side * 4.51,
+        4.92,
+        z,
+        2.17,
+        0.18,
+        0.19,
+        oak,
+        timber,
+        -side * 0.78,
+      );
+      box(-18 + side * 5.13, 2.87, z, 0.24, 5.75, 0.26, oak, timber);
+      cyl(-18 + side * 3.24, 5.3, z, 0.066, 0.86, 0.066, iron);
+      shape(coneGeo, -18 + side * 3.24, 4.88, z, 0.61, 0.28, 0.61, brass);
+      cyl(-18 + side * 3.24, 4.74, z, 0.42, 0.097, 0.42, 0xffdd91, glow);
+    }
+  }
   for (let j = 0; j < 12; j++) {
     let x = -21.28 + j * 0.51,
       w = 1.57 - j * 0.065;
