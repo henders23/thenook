@@ -176,14 +176,15 @@ function hearths(scene, stacks) {
   scene.add(mesh);
   const right = new T.Vector3(),
     up = new T.Vector3();
-  return (time, level, night, cam) => {
+  return (time, level, night, cam, running) => {
     mesh.visible = level > 0;
     if (!mesh.visible) return;
     right.set(1, 0, 0).applyQuaternion(cam.quaternion);
     up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     mesh.material.opacity = night ? 0.052 : 0.144;
     let k = 0;
-    for (const [x, y, z] of stacks) {
+    for (const [x, y, z, workshop] of stacks) {
+      if (workshop && !running) continue;
       if ((x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 > 45 ** 2)
         continue;
       for (let j = 0; j < 10; j++) {
@@ -215,7 +216,7 @@ export function bay(scene, stacks, sea) {
     smoke = hearths(scene, stacks);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let time = 0;
-  return (dt, level, night, cam) => {
+  return (dt, level, night, cam, running) => {
     if (!still) time += dt;
     const a = time * 0.077 + 0.21;
     boat.position.set(
@@ -236,6 +237,6 @@ export function bay(scene, stacks, sea) {
       cos(boat.rotation.y),
     );
     birds(time, level, night);
-    smoke(time, still ? 0 : level, night, cam);
+    smoke(time, still ? 0 : level, night, cam, running);
   };
 }

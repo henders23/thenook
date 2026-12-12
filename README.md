@@ -92,3 +92,11 @@ Run `npm run models` to rebuild the four embedded GLBs from `art/model.mjs`. The
 Run `npm run models -- --guide` to rebuild only Paul's `art/keeper.glb`. Keep the node names in sync with `collection.js`. The greeting rotates the upper arm at the shoulder and the forearm at the elbow. On the guided tour Paul turns to present the stop instead. Blinks animate the eyes independently of the frames.
 
 `characters.js` shares face and jacket profiles and a two-joint leg rig across the villagers. Pass the route distance in metres times 5.4 as the stride phase to `walk`. With reduced motion enabled, verify that the guide still changes locations, the walkers remain in place and the project prompts work.
+
+## Village post and clockwork
+
+- Choose **Map → Village post** for clues. Tap the three red seals or use the nearby action prompt. The letters can be read in any order. Progress stays in the browser under `nook.post.v1` when local storage is available.
+- Once all three are found, choose **Map → Village post → Make a postcard of this view** to preview and save a JPEG. The renderer copies one frame on demand without the navigation controls.
+- The Institute and Schoolhouse share a clock face showing local device time, independent of the lighting setting. Five entrances use automatic sliding panels. Reduced motion keeps them open.
+- The machine on the back right bench in the Workshop has four drive settings. Stopping the gears also stops the workshop chimney. Light mode and reduced motion omit smoke. With reduced motion the gears wait for a manual start.
+- `village.js` owns the doors, clocks, machine, letters and postcard capture. The shipyard entrance stays clear for the suspended display.

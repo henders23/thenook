@@ -1,3 +1,4 @@
+import { entrances, village } from "./village.js";
 import { residents } from "./residents.js";
 import { landscape, roofline, cupola } from "./landscape.js";
 import { institute } from "./institute.js";
@@ -432,7 +433,8 @@ function runVillage() {
     }
     box(x, y - 0.94, z, 1.6, 0.12, 0.47, cream);
   }
-  const stacks = [];
+  const stacks = [],
+    doors = entrances(scene);
   const trimRoof = roofline({
     box,
     shape,
@@ -446,6 +448,7 @@ function runVillage() {
   function house(x, f, w, d, h, name, open = false, col = cream) {
     const z = f - d / 2;
     if (open) {
+      if (name !== "Shipyard") doors.install(x, f, w, h, name);
       // Roof vents and painted bargeboards
       for (let side of [-1, 1]) {
         box(
@@ -714,7 +717,7 @@ function runVillage() {
           name,
         )
       )
-        stacks.push([a, h + 2.67, f - d * 0.72 + 0.21]);
+        stacks.push([a, h + 2.67, f - d * 0.72 + 0.21, name === "Workshop"]);
       box(a, h + 1, f - d * 0.72, 0.65, 2.45, 0.74, cream, brick);
       box(a, h + 2.25, f - d * 0.72, 0.86, 0.18, 0.96, brown);
       for (let s of [-1, 1])
@@ -1164,8 +1167,6 @@ function runVillage() {
 
   cyl(0, 4.78, -28.87, 0.94, 0.2, 0.94, gold, solid, 0, 0, pi / 2);
   cyl(0, 4.78, -28.73, 0.79, 0.1, 0.79, cream, solid, 0, 0, pi / 2);
-  box(0, 4.93, -28.66, 0.04, 0.33, 0.03, iron);
-  box(0.11, 4.84, -28.65, 0.26, 0.046, 0.03, iron, solid, 0.49);
   const life = harbour(scene),
     sound = ambience($("audio"));
   zones.push(life.interaction);
@@ -1358,6 +1359,17 @@ function runVillage() {
     Inn: [22, 23, 24, 25],
     Workshop: [26, 27],
   };
+  const stories = village({
+    scene,
+    texture,
+    visibility: visibilitySet,
+    zone,
+    show,
+    block,
+    arrive,
+    places,
+    doors,
+  });
   const paul = host({ show, arrive, places, canvas, stick: $("stick") });
   function placeGuide() {
     const stop = paul.stop();
@@ -1455,8 +1467,11 @@ function runVillage() {
               "</button>",
           )
           .join("") +
-        '</div><button id="express">Go straight to the balcony ↑</button>',
+        '</div><button id="express">Go straight to the balcony ↑</button><button id="post">' +
+        stories.label() +
+        "</button>",
     );
+    $("post").onclick = stories.journal;
     $("plan").append(islandMap(places, p, land, yaw));
     content
       .querySelectorAll("[data-stop]")
@@ -1636,7 +1651,7 @@ function runVillage() {
       spin = !spin;
       show(
         "The workbench",
-        '<p>Watch the model turn on its stand. Two games are still taking shape here.</p><button id="rotate">' +
+        '<p>Watch the model turn on its stand. Look for the brass planets on the bench at the back right. You can start, stop and reverse the gears there.</p><button id="rotate">' +
           (spin ? "Pause" : "Turn") +
           ' model</button><button id="wip">See projects in progress</button>',
       );
@@ -1766,6 +1781,10 @@ function runVillage() {
         return;
       }
       if (locals.talk(ray, p)) {
+        drag = null;
+        return;
+      }
+      if (stories.click(ray, p)) {
         drag = null;
         return;
       }
@@ -2025,9 +2044,11 @@ function runVillage() {
           m.position.distanceToSquared(p) <
           (quality.level === 0 ? 16 : 38) ** 2;
     updateLandscape(t, p, quality.level);
-    updateBay(panel.open ? 0 : dt, quality.level, night, cam);
+    const running = stories.update(panel.open ? 0 : dt, p, quality.level);
+    updateBay(panel.open ? 0 : dt, quality.level, night, cam, running);
     visibilitySet.refresh(p, quality.level, scoping);
     renderer.render(scene, cam);
+    stories.finish(canvas);
     requestAnimationFrame(loop);
   }
   Promise.all([ready, models.ready])
