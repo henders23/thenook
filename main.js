@@ -1,3 +1,6 @@
+import { harbour, ambience } from "./life.js";
+import { furnish } from "./interiors.js";
+import { weather, garden } from "./atmosphere.js";
 import * as T from "three";
 import items from "./items.json";
 const $ = (id) => document.getElementById(id),
@@ -36,8 +39,8 @@ window.onresize = resize;
 resize();
 scene.fog = new T.FogExp2(0xffebd4, 0.009);
 const sun = new T.DirectionalLight(0xffe4bc, 2.35),
-  skyLight = new T.HemisphereLight(0xfffaff, 0xe7b589, 1.6);
-sun.position.set(27, 32, 14);
+  skyLight = new T.HemisphereLight(0xe3f0ff, 0xe7b589, 1.24);
+sun.position.set(31, 22, 6);
 sun.target.position.set(0, 0, -14);
 scene.add(sun, skyLight, sun.target);
 renderer.shadowMap.enabled = true;
@@ -62,9 +65,6 @@ const sky = new T.Mesh(
     side: T.BackSide,
     uniforms: { night: { value: 0 } },
     vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 v;uniform float night;void main(){vec3 p=normalize(v);float h=smoothstep(-.03,.56,p.y);vec3 c=mix(vec3(1.,.86,.63),vec3(.09,.45,.9),pow(h,.45));float s=fract(sin(dot(floor(p.xy*420.),vec2(45.3,12.2)))*4122.);gl_FragColor=vec4(mix(c,vec3(.012,.024,.075)+step(.998,s)*h,night),1.);
-#include <colorspace_fragment>
-}`,
   }),
 );
 scene.add(sky);
@@ -73,15 +73,12 @@ const sea = new T.Mesh(
   new T.ShaderMaterial({
     uniforms: { time: { value: 0 }, night: { value: 0 } },
     vertexShader: `varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
-    fragmentShader: `varying vec3 v;uniform float time,night;
-void main(){vec2 p=v.xz;float t=time;float a=sin(p.y*9.+sin(p.x*3.+t)+t)+sin(p.x*5.+p.y*14.-t)+cos(33.*p.y+6.*sin(p.x*2.-t));float d=length(v-cameraPosition);float f=smoothstep(5.,80.,d);vec3 c=mix(vec3(.012,.32,.35),vec3(.01,.18,.38),smoothstep(2.,32.,d));c+=a*.018+smoothstep(2.64,2.95,a)*.44;c=mix(c,vec3(.43,.67,.84),f);gl_FragColor=vec4(c*mix(1.,.095,night),1.);
-#include <colorspace_fragment>
-}`,
   }),
 );
 sea.rotation.x = -pi / 2;
 sea.position.y = -0.83;
 scene.add(sea);
+weather(sky, sea, rand);
 function texture(draw) {
   const c = document.createElement("canvas");
   c.width = c.height = 512;
@@ -94,16 +91,26 @@ function texture(draw) {
   return m;
 }
 const stone = texture((g) => {
-  g.fillStyle = "#a39280";
+  g.fillStyle = "#96816f";
   g.fillRect(0, 0, 512, 512);
   for (let j = 0; j < 12; j++)
     for (let i = -1; i < 6; i++) {
       g.fillStyle = pick(["#e8d9c0", "#ede1c9", "#d6c4ab", "#e4d0b7"]);
       g.beginPath();
-      g.roundRect(((i + (j % 2) * 0.5) * 512) / 6, (j * 512) / 12, 83, 40, 4);
+      g.shadowColor = "#5d442d";
+      g.shadowBlur = 3;
+      g.shadowOffsetY = 2;
+      g.roundRect(
+        ((i + (j % 2) * 0.5) * 512) / 6,
+        (j * 512) / 12,
+        83,
+        40,
+        3 + rand() * 5,
+      );
       g.fill();
     }
-  for (let i = 0; i < 35000; i++) {
+  g.shadowColor = "transparent";
+  for (let i = 0; i < 53000; i++) {
     g.fillStyle = pick(["#63371514", "#ffffff33"]);
     g.fillRect(rand() * 512, rand() * 512, 3, 2);
   }
@@ -114,8 +121,18 @@ const wood = texture((g) => {
   for (let i = 0; i < 900; i++) {
     g.fillStyle = pick(["#49271217", "#fff3"]);
     g.fillRect(rand() * 512, rand() * 512, rand() * 230, rand() * 5);
+    let y = rand() * 512;
+    g.strokeStyle = pick(["#3d240e22", "#ffffff55"]);
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(140, y + rand() * 42, 220, y - rand() * 42, 512, y);
+    g.stroke();
   }
 });
+const foliage = garden(texture, rand),
+  sprig = new T.PlaneGeometry();
+const outerRock = new T.IcosahedronGeometry(0.58, 1);
+const ridge = (z) => 1.45 * T.MathUtils.smoothstep(-z, 35, 37);
 const boxGeo = new T.BoxGeometry(),
   roundGeo = new T.CylinderGeometry(0.5, 0.5, 1, 16),
   leafGeo = new T.IcosahedronGeometry(0.57),
@@ -147,7 +164,7 @@ function shape(
   rx = 0,
 ) {
   let o = new T.Mesh(geo, mat);
-  o.position.set(x, y, z);
+  o.position.set(x, y + (root === scene ? ridge(z) : 0), z);
   o.rotation.set(rx, ry, rz, "YXZ");
   o.scale.set(w, h, d);
   if (root !== scene) {
@@ -157,7 +174,10 @@ function shape(
     return o;
   }
   o.updateMatrix();
+  // Partition common instances so distant streets behind the viewer are culled.
   let key = geo.uuid + mat.uuid;
+  if (geo === boxGeo || geo === sprig || geo === leafGeo)
+    key += Math.floor((x + 10) / 20) + ":" + Math.floor((z + 14) / 18);
   if (!groups.has(key)) groups.set(key, { geo, mat, list: [] });
   groups.get(key).list.push([o.matrix, col]);
   return o;
@@ -168,7 +188,8 @@ const box = (...a) => shape(boxGeo, ...a),
 function flush() {
   for (const { geo, mat, list } of groups.values()) {
     let m = new T.InstancedMesh(geo, mat, list.length);
-    m.castShadow = m.receiveShadow = mat !== glow;
+    m.castShadow = mat !== glow;
+    m.receiveShadow = mat !== glow && mat !== foliage;
     list.forEach(([tr, c], i) => {
       m.setMatrixAt(i, tr);
       m.setColorAt(i, new T.Color(c));
@@ -193,7 +214,7 @@ function sign(x, y, z, title, w = 2) {
     new T.PlaneGeometry(w, w / 4),
     new T.MeshBasicMaterial({ map }),
   );
-  m.position.set(x, y, z);
+  m.position.set(x, y + ridge(z), z);
   scene.add(m);
 }
 const walls = [],
@@ -214,7 +235,14 @@ const land = [
   [0, 6, 3.6, 12],
 ];
 for (let [x, z, w, d] of land.slice(0, -1)) {
-  const geo = new T.BoxGeometry(w, 1.5, d),
+  const geo = new T.BoxGeometry(
+      w,
+      1.5,
+      d,
+      w === 6 ? 40 : 1,
+      1,
+      Math.ceil(d * 4),
+    ),
     uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++)
     uv.setXY(
@@ -222,8 +250,23 @@ for (let [x, z, w, d] of land.slice(0, -1)) {
       (uv.getX(i) * w) / 4,
       (uv.getY(i) * (i >= 8 && i < 16 ? d : 1.5)) / 4,
     );
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++)
+    if (pos.getY(i) > 0) pos.setY(i, pos.getY(i) + ridge(z + pos.getZ(i)));
+  if (w === 6)
+    for (let i = 0; i < pos.count; i++)
+      if (pos.getY(i) < 0)
+        pos.setY(
+          i,
+          -0.75 + 1.32 * Math.sqrt(Math.max(0, 1 - (pos.getX(i) / 2.34) ** 2)),
+        );
+  geo.computeVertexNormals();
   const m = new T.Mesh(geo, brick);
-  m.position.set(x, -0.75, z);
+  m.position.set(
+    x,
+    -0.75 + (w === 43 ? -0.007 : w === 35 ? 0.006 : w === 6 ? 0.009 : 0),
+    z,
+  );
   m.receiveShadow = true;
   scene.add(m);
 }
@@ -244,10 +287,16 @@ for (let s of [-1, 1]) {
     for (let j = 0; j < 4; j++)
       cyl(1.78 * s, 0.38 + 0.055 * j, z, 0.33, 0.047, 0.33, 0xd3ad73);
   }
-  for (let j = 0; j < 7; j++)
-    cyl(16 + j, 0, -21 + s * 1.7, 0.13, 2, 0.13, brown);
-  box(19, 0.94, -21 + s * 1.7, 6, 0.12, 0.12, brown);
-  block(19, -21 + s * 1.7, 6, 0.12);
+  for (let j = 0; j <= 12; j++) {
+    let x = 16 + j * 0.418,
+      z = -21 + s * 1.65;
+    box(x, 0.29, z, 0.417, 0.58, 0.27, cream, brick);
+    box(x, 0.61, z, 0.416, 0.09, 0.39, 0xd3a97e);
+    if (j % 3 === 0) cyl(x, 0.81, z, 0.065, 0.4, 0.065, iron);
+  }
+  box(18.52, 0.99, -21 + s * 1.65, 5.07, 0.083, 0.083, brown);
+
+  block(18.5, -21 + s * 1.65, 5.2, 0.3);
 }
 for (let [x, z, w, d] of land.slice(0, 4))
   for (let s of [-1, 1])
@@ -265,7 +314,8 @@ for (let [x, z, w, d] of land.slice(0, 4))
         )
       )
         continue;
-      leaf(
+      shape(
+        outerRock,
         a,
         -0.92,
         b,
@@ -280,7 +330,16 @@ for (let [x, z, w, d] of land.slice(0, 4))
     }
 for (let i = 0; i < 50; i++) {
   let a = rand() * pi * 2;
-  leaf(125 * sin(a), -5, 125 * cos(a), 45, 12 + rand() * 20, 28, 0x698689);
+  shape(
+    outerRock,
+    125 * sin(a),
+    -5,
+    125 * cos(a),
+    45,
+    12 + rand() * 20,
+    28,
+    0x698689,
+  );
 }
 function pot(x, z) {
   cyl(x, 0.27, z, 0.56, 0.54, 0.56, 0xb55931);
@@ -320,21 +379,28 @@ function tree(x, z, h = 5) {
       -0.69,
       -a,
     );
-    for (let j = 0; j < 12; j++) {
+    for (let j = 0; j < 7; j++) {
       let r = rand() * h * 0.31,
         b = rand() * pi * 2;
-      leaf(
-        u + cos(b) * r,
-        h * (0.79 + rand() * 0.29) - r * 0.32,
-        v + sin(b) * r,
-        h * 0.34,
-        h * 0.25,
-        h * 0.33,
-        pick([0x52682e, 0x89932d, 0x42633a, 0x698735, 0xabb046]),
-        solid,
-        rand(),
-        rand() * 4,
-      );
+      let xx = u + cos(b) * r,
+        yy = h * (0.79 + rand() * 0.29) - r * 0.32,
+        zz = v + sin(b) * r;
+      const c = pick([0x688833, 0xb6c751, 0x637e31, 0xb5b443, 0x9cab34]);
+      for (let n = 0; n < 2; n++)
+        shape(
+          sprig,
+          xx,
+          yy,
+          zz,
+          h * 0.44,
+          h * 0.36,
+          1,
+          c,
+          foliage,
+          rand() * 2,
+          b + n * pi * 0.5,
+          rand() * 1.7 - 0.85,
+        );
     }
   }
 }
@@ -353,6 +419,43 @@ function windowAt(x, z, y = 1.85) {
 function house(x, f, w, d, h, name, open = false, col = cream) {
   const z = f - d / 2;
   if (open) {
+    // Roof vents and painted bargeboards
+    for (let side of [-1, 1]) {
+      box(
+        x + side * w * 0.25,
+        h + w * 0.117,
+        f + 0.51,
+        w * 0.58 + 0.3,
+        0.165,
+        0.12,
+        side === 1 ? brown : 0x733e2a,
+        timber,
+        -side * 0.44,
+      );
+      box(
+        x + side * w * 0.25,
+        h + w * 0.117 - 0.11,
+        f + 0.49,
+        w * 0.56,
+        0.047,
+        0.12,
+        cream,
+        solid,
+        -side * 0.44,
+      );
+    }
+    cyl(x, h + 0.72, f + 0.08, 0.88, 0.14, 0.88, cream, solid, 0, 0, pi / 2);
+    cyl(x, h + 0.72, f + 0.18, 0.69, 0.1, 0.69, teal, solid, 0, 0, pi / 2);
+    for (let i = -2; i <= 2; i++)
+      box(
+        x,
+        h + 0.72 + i * 0.11,
+        f + 0.25,
+        0.54 - 0.028 * i * i,
+        0.04,
+        0.08,
+        cream,
+      );
     box(x, h / 2, f - d, w, h, 0.24, col, brick);
     block(x, f - d, w, 0.24);
     for (let s of [-1, 1]) {
@@ -430,6 +533,19 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
   for (let j = 0; j < 18; j++)
     box(x, h + j * w * 0.013, z, w * (1 - j / 18), w * 0.0132, d, col, solid);
   if (open) {
+    for (let side of [-1, 1]) {
+      for (let j = 0; j < 4; j++)
+        box(
+          x + side * (w / 2 - 0.79),
+          3.19 + ((h - 3.2) * (j + 0.5)) / 4,
+          f + 0.18,
+          1.49,
+          (h - 3.2) / 4 - 0.03,
+          0.12,
+          teal,
+          timber,
+        );
+    }
     for (let s of [-1, 1]) {
       for (let j = 0; j < 7; j++)
         box(
@@ -452,45 +568,97 @@ function house(x, f, w, d, h, name, open = false, col = cream) {
         solid,
         s * 0.94,
       );
-      box(x + s * 1.6, 1.64, f + 0.18, 0.155, 3.3, 0.25, brown, timber);
-      cyl(x + s * 1.95, 2.5, f + 0.58, 0.08, 0.63, 0.08, iron);
-      shape(coneGeo, x + s * 1.95, 2.28, f + 0.58, 0.41, 0.24, 0.41, iron);
-      cyl(x + s * 1.95, 2.05, f + 0.58, 0.24, 0.29, 0.24, 0xffdc85, glow);
-      box(x + s * 1.95, 2.81, f + 0.4, 0.08, 0.09, 0.46, iron);
+      box(
+        x + s * (w / 2 - 2.4),
+        1.64,
+        f + 0.18,
+        0.155,
+        3.3,
+        0.25,
+        brown,
+        timber,
+      );
+      cyl(x + s * (w / 2 - 2.05), 2.5, f + 0.58, 0.08, 0.63, 0.08, iron);
+      shape(
+        coneGeo,
+        x + s * (w / 2 - 2.05),
+        2.28,
+        f + 0.58,
+        0.41,
+        0.24,
+        0.41,
+        iron,
+      );
+      cyl(
+        x + s * (w / 2 - 2.05),
+        2.05,
+        f + 0.58,
+        0.24,
+        0.29,
+        0.24,
+        0xffdc85,
+        glow,
+      );
+      box(x + s * (w / 2 - 2.05), 2.81, f + 0.4, 0.08, 0.09, 0.46, iron);
     }
     for (let j = 0; j < 15; j++)
       box(
         x,
         0.016,
-        z - 3.26 + j * 0.46,
+        z - d / 2 + ((j + 0.5) * d) / 15,
         w - 0.52,
         0.025,
-        0.45,
+        d / 15 - 0.01,
         pick([0xad7854, 0xc29165, 0xc18559]),
         timber,
       );
   }
   box(x, h - 0.03, f + 0.18, w + 0.32, 0.21, 0.26, brown, timber);
-  if (name) sign(x, h - 0.49, f + 0.29, name, Math.min(w * 0.55, 3));
-  for (let j = 0; j < 55; j++) {
+  if (name)
+    sign(
+      x,
+      name === "Institute" ? 3.72 : h - 0.49,
+      f + 0.29,
+      name,
+      Math.min(w * 0.55, 3),
+    );
+  // Glazed back windows and chimney stacks visible from the lighthouse
+  if (name !== "Institute") {
+    for (let s of [-1, 1]) {
+      let a = x + s * w * 0.265;
+      box(a, 2, f - d - 0.14, 1.42, 1.78, 0.12, cream);
+      box(a, 2, f - d - 0.215, 1.23, 1.57, 0.07, 0x314552);
+      for (let k of [-1, 1])
+        box(a + k * 0.94, 2, f - d - 0.175, 0.46, 1.8, 0.14, teal, timber);
+      box(a, 2, f - d - 0.27, 0.066, 1.61, 0.06, cream);
+      box(a, 2, f - d - 0.27, 1.26, 0.067, 0.06, cream);
+    }
+    let a = x + w * 0.31;
+    box(a, h + 1, f - d * 0.72, 0.65, 2.45, 0.74, cream, brick);
+    box(a, h + 2.25, f - d * 0.72, 0.86, 0.18, 0.96, brown);
+    for (let s of [-1, 1])
+      cyl(a, h + 2.49, f - d * 0.72 + s * 0.21, 0.28, 0.36, 0.28, 0x99402a);
+  }
+  for (let j = 0; j < 38; j++) {
     let t = rand(),
       u = x - w * 0.48 + w * 0.25 * t;
-    leaf(
+    shape(
+      sprig,
       u,
       h - 0.24 - rand() * (1.9 - 1.75 * t),
       f + 0.4,
-      0.48,
-      0.42,
-      0.41,
+      0.79,
+      0.74,
+      1,
       pick([0x576323, 0x934246, 0xe32c6c, 0xf96094, 0x456632]),
-      solid,
+      foliage,
       rand(),
     );
   }
   pot(x + w * 0.5 - 0.4, f + 0.6);
 }
 house(-6, -5, 8, 7, 4.2, "Schoolhouse", true);
-house(6, -5, 8, 7, 4.2, "Workshop", true);
+house(6, -5, 8, 7, 4.65, "Workshop", true);
 for (let s of [-1, 1])
   box(-6 + 0.53 * s, 6.65, -5, 0.32, 1.66, 0.52, cream, brick);
 box(-6, 7.52, -5, 1.65, 0.25, 0.95, 0xa6482a);
@@ -569,13 +737,14 @@ shape(ballGeo, 0.42, 0.11, 0, 0.54, 0.22, 0.29, 0x194861);
 root = scene;
 cyl(6, 1.13, -7.6, 0.06, 0.49, 0.06, gold);
 sign(6, 0.71, -7.09, "Prototype", 1.32);
-house(-18, -18, 11, 10, 5.5, "Shipyard");
-house(-7, -17, 7, 6, 5.8, "Curious Shop", false, 0xffdb9e);
+house(-18, -18, 11, 10, 6.4, "Shipyard", true);
+house(-7, -17, 7, 6, 5.8, "Curious Shop", true, 0xffdb9e);
 house(9, -17, 7, 6, 5.7, "", false, 0xffb793);
-house(28, -22, 9, 6, 6, "Smuggler’s Rest");
+house(28, -22, 9, 6, 4.9, "Smuggler’s Rest", true);
 house(0, -29, 10, 6, 5, "Institute");
-shape(ballGeo, 0, 6, -32, 8, 7, 8, 0x4e9286);
-cyl(0, 9.6, -32, 0.77, 1.25, 0.77, gold);
+cyl(0, 6.18, -32, 7.94, 2.45, 7.94, cream, brick);
+shape(ballGeo, 0, 7.36, -32, 8.26, 5.96, 8.26, 0x4e9286);
+cyl(0, 10.54, -32, 0.77, 1.25, 0.77, gold);
 for (let x of [-19, -11, 10]) house(x, -30, 7, 5, 4.4, "");
 for (let i of [-1, 1]) cyl(-14 + i * 2.5, 3, -41, 3, 6, 3, cream, brick);
 box(-14, 1.9, -41, 4, 3.8, 1, cream, brick);
@@ -606,7 +775,7 @@ function bench(x, z) {
   block(x, z + 0.2, 2.6, 0.62);
   zone(x, z + 1, "Sit on the bench", () => sit(x, z));
 }
-tree(-9.7, -2.6, 5.1);
+tree(-9.7, -2.1, 5.3);
 bench(-7.8, -1.6);
 for (let [x, z] of [
   [-12, -17],
@@ -734,8 +903,8 @@ for (let x of [-9.78, -2.22, 2.22, 9.78]) {
 }
 // A garden path along the ridge, with an open aisle to the bench
 for (let [x, z, w, d] of [
-  [-5.85, -41, 7.5, 11],
-  [4.9, -41, 9.6, 11],
+  [-5.85, -41.99, 7.5, 9.96],
+  [4.9, -41.99, 9.6, 9.96],
   [-1, -45, 2.2, 3],
 ]) {
   box(x, 0.004, z, w, 0.026, d, 0x849144);
@@ -825,14 +994,128 @@ for (let i = 0; i < 13; i++) {
   );
   box(-10 + i * 0.5, 2.75, -15.72, 0.5, 0.3, 0.08, i % 2 ? cream : 0xd27e36);
 }
-const lamps = [
+furnish({
+  box,
+  cyl,
+  shape,
+  ballGeo,
+  coneGeo,
+  block,
+  sign,
+  zone,
+  detail,
+  directory,
+  solid,
+  timber,
+  glow,
+  brick,
+  items,
+  rand,
+});
+// Copper lantern atop the institute, window arcade and clock
+cyl(0, 11.12, -32, 1.02, 0.56, 1.02, 0x37554b);
+shape(coneGeo, 0, 11.76, -32, 1.65, 0.91, 1.65, 0x357662);
+for (let i = 0; i < 16; i++) {
+  let a = (i * pi) / 8;
+  cyl(3.99 * cos(a), 6.32, -32 + 3.99 * sin(a), 0.21, 2.09, 0.21, 0xc49859);
+  let b = a + pi / 16;
+  box(
+    3.99 * cos(b),
+    6.35,
+    -32 + 3.99 * sin(b),
+    0.82,
+    1.5,
+    0.13,
+    0x284957,
+    solid,
+    0,
+    pi / 2 - b,
+  );
+  box(4.09 * cos(b), 6.35, -32 + 4.09 * sin(b), 0.048, 1.5, 0.048, cream);
+}
+
+for (let i of [-1, 1])
+  box(i * 1.18, 1.54, -28.76, 0.32, 3.08, 0.32, cream, brick);
+box(0, 3.1, -28.53, 2.94, 0.28, 1.18, cream);
+cyl(0, 4.78, -28.87, 0.94, 0.2, 0.94, gold, solid, 0, 0, pi / 2);
+cyl(0, 4.78, -28.73, 0.79, 0.1, 0.79, cream, solid, 0, 0, pi / 2);
+box(0, 4.93, -28.66, 0.04, 0.33, 0.03, iron);
+box(0.11, 4.84, -28.65, 0.26, 0.046, 0.03, iron, solid, 0.49);
+const life = harbour(scene),
+  sound = ambience($("audio"));
+zones.push(life.interaction);
+// A harbour guide in a yellow sou'wester at the end of the quay
+function keeper(x, z) {
+  block(x, z, 0.52, 0.4);
+  for (let side of [-1, 1]) {
+    cyl(x + side * 0.121, 0.374, z, 0.19, 0.69, 0.19, 0x243947);
+    shape(
+      ballGeo,
+      x + side * 0.121,
+      0.097,
+      z + 0.056,
+      0.21,
+      0.2,
+      0.36,
+      0x422e23,
+    );
+    cyl(
+      x + side * 0.301,
+      1.065,
+      z,
+      0.167,
+      0.54,
+      0.19,
+      0xe19933,
+      solid,
+      0.16 * side,
+    );
+    shape(ballGeo, x + side * 0.34, 0.77, z, 0.15, 0.194, 0.17, 0xad6841);
+  }
+  cyl(x, 1, z, 0.54, 0.71, 0.47, 0xdd8724);
+  shape(ballGeo, x, 1.31, z, 0.627, 0.247, 0.47, 0xe39724);
+  cyl(x, 1.405, z, 0.34, 0.139, 0.35, teal);
+  shape(ballGeo, x, 1.644, z, 0.414, 0.49, 0.404, 0xc5895e);
+  shape(ballGeo, x, 1.538, z + 0.051, 0.42, 0.31, 0.389, 0x624332);
+  shape(ballGeo, x, 1.63, z + 0.196, 0.081, 0.102, 0.106, 0xd8936c);
+  for (let side of [-1, 1])
+    shape(ballGeo, x + side * 0.08, 1.698, z + 0.182, 0.038, 0.045, 0.04, iron);
+  cyl(x, 1.82, z, 0.61, 0.053, 0.61, 0xe79324);
+  shape(ballGeo, x, 1.836, z, 0.444, 0.264, 0.452, 0xffb439);
+  for (let j = 0; j < 4; j++)
+    shape(ballGeo, x, 0.8 + j * 0.14, z + 0.237, 0.034, 0.034, 0.034, iron);
+  zone(
+    x,
+    z,
+    "Ask the harbour guide",
+    () => {
+      show(
+        "Welcome ashore",
+        '<p>The bell marks the school. Across the lane you’ll find the workshop. My favourite view is from the lighthouse, up beyond the orchard.</p><button id="learn">Study · Schoolhouse</button><button id="play">Play · Shipyard</button><button id="invite">Meet friends · Inn</button><button id="rest">Unwind · Orchard</button>',
+      );
+      for (let [id, i] of [
+        ["learn", 1],
+        ["play", 4],
+        ["invite", 5],
+        ["rest", 8],
+      ])
+        $(id).onclick = () => arrive(...places[i].slice(1));
+    },
+    2.35,
+  );
+}
+keeper(2.3, -0.63);
+const lightSites = [
+  [-18, -22],
+  [-7, -20],
+  [28, -25.6],
   [-6, -7],
   [6, -7],
   [0, 1],
   [28, -20],
-].map(([x, z]) => {
-  const lamp = new T.PointLight(0xffa445, 0, 9);
-  lamp.position.set(x, 2.8, z);
+].map(([x, z]) => new V(x, 2.8, z));
+const lamps = Array.from({ length: 3 }, () => {
+  const lamp = new T.PointLight(0xffb360, 0, 8);
   scene.add(lamp);
   return lamp;
 });
@@ -851,7 +1134,7 @@ let yaw = 0,
 const p = cam.position;
 function arrive(x, z, a = 0) {
   active = null;
-  p.set(x, 1.65, z);
+  p.set(x, 1.65 + ridge(z), z);
   yaw = a;
   pitch = -0.055;
   seated = false;
@@ -861,7 +1144,7 @@ function arrive(x, z, a = 0) {
 arrive(0, cam.aspect < 0.85 ? 11.3 : 8);
 pitch = 0.036;
 function sit(x, z) {
-  p.set(x, 1.24, z + 0.58);
+  p.set(x, 1.24 + ridge(z), z + 0.58);
   yaw = pi;
   pitch = -0.12;
   goal = null;
@@ -962,12 +1245,12 @@ $("travel").onclick = () => {
 };
 $("light").onclick = () => {
   night = !night;
-  lamps.forEach((l) => (l.intensity = night ? 23 : 0));
+
   sky.material.uniforms.night.value = sea.material.uniforms.night.value =
     +night;
   sun.intensity = night ? 0.36 : 2.35;
   sun.color.set(night ? 0x779aff : 0xffe4bc);
-  skyLight.intensity = night ? 0.29 : 1.6;
+  skyLight.intensity = night ? 0.29 : 1.24;
   scene.fog.color.set(night ? 0x12233e : 0xffebd4);
   $("light").textContent = night ? "☀" : "☾";
 };
@@ -986,7 +1269,8 @@ zone(
   -38.5,
   "Go up to the lighthouse gallery",
   () => {
-    arrive(12, 13.95, -39.86, pi);
+    arrive(12, -39.86, pi);
+    p.y = 13.95 + ridge(-39.86);
     pitch = -0.42;
     seated = true;
   },
@@ -1088,7 +1372,7 @@ canvas.onpointerup = (e) => {
       },
       cam,
     );
-    const v = ray.ray.intersectPlane(new T.Plane(new V(0, 1, 0), 0), new V());
+    const v = ray.ray.direction.y < 0.1;
     const targets = [
       [-4, 1.39, -6.74, 0.45, "Try Speakathon"],
       [-8, 1, -7, 0.65, "Open Draft Lab"],
@@ -1105,7 +1389,18 @@ canvas.onpointerup = (e) => {
         return;
       }
     }
-    if (v) goal = v;
+    if (v) {
+      // Intersect each height band in nearest-first order along the walking ray.
+      const hit = new V();
+
+      for (let i = 0.08; i <= 85; i += 0.08) {
+        ray.ray.at(i, hit);
+        if (hit.y <= ridge(hit.z)) {
+          goal = hit.clone();
+          break;
+        }
+      }
+    }
   }
   drag = null;
 };
@@ -1145,6 +1440,7 @@ function move(dt) {
     v = p.z + z * speed;
   if (safe(u, p.z)) p.x = u;
   if (safe(p.x, v)) p.z = v;
+  p.y = 1.65 + ridge(p.z);
   if (goal && (p.x !== u || p.z !== v)) goal = null;
 }
 const touch = matchMedia("(pointer:coarse)").matches || innerWidth < 720;
@@ -1156,6 +1452,16 @@ function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   move(dt);
+  life.update(dt, p);
+  sound(p, yaw);
+  lightSites.sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p));
+  lamps.forEach((lamp, i) => {
+    const site = lightSites[i];
+    lamp.position.copy(site);
+    lamp.intensity =
+      (night ? 23 : site.z < -19 ? 9 : 2) *
+      (1 - T.MathUtils.smoothstep(site.distanceTo(p), 5, 10));
+  });
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   sky.position.copy(p);
   sea.material.uniforms.time.value = t * 0.0007;

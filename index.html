@@ -188,13 +188,41 @@
         gap: 3px;
       }
     }
+    #audio[aria-pressed="true"] {
+      background: #aa6728;
+    }
+    @media (max-width: 435px) {
+      nav button {
+        padding: 10px 8px;
+      }
+      .brand {
+        font-size: 21px;
+      }
+      nav button:nth-child(-n + 2) {
+        min-width: 34px;
+      }
+      .brand small {
+        letter-spacing: 0.25px;
+      }
+    }
+    @media (max-width: 345px) {
+      header {
+        flex-wrap: wrap;
+      }
+      .brand small {
+        display: inline;
+        margin-left: 8px;
+      }
+    }
   </style>
   <div id="loading">The Nook<small>Coming ashore…</small></div>
   <canvas id="world"></canvas>
   <header>
     <div class="brand">The Nook<small id="place">South jetty</small></div>
     <nav>
-      <button id="light" aria-label="Toggle day and night">☾</button
+      <button id="audio" aria-pressed="false" aria-label="Harbour sounds">
+        ♩</button
+      ><button id="light" aria-label="Toggle day and night">☾</button
       ><button id="travel">Places</button><button id="book">Projects</button>
     </nav>
   </header>
