@@ -19,6 +19,11 @@ export function host({ show, arrive, places, canvas, stick }) {
       "This is where I keep work in progress. Walk up to the model starship and give it a spin.",
     ],
     [
+      6,
+      "Institute of Discovery",
+      "Step through the doors and try a science exhibit. I like starting with the pendulum. What happens when you double its length?",
+    ],
+    [
       4,
       "Shipyard",
       "Tap the suspended ship to visit Broadside’s dry dock. Try powering up the engines, then explore the seven games on the plinths.",
@@ -110,7 +115,7 @@ export function host({ show, arrive, places, canvas, stick }) {
         point +
         '"><p>I’m Paul Hendrie. I work in university education and build tools for learning, alongside games I make for fun.</p><p>Where would you like to start?</p><button id="tour">' +
         (current < 0
-          ? "Take my eight-stop tour"
+          ? "Take my nine-stop tour"
           : "Resume my tour · " + stops[current][1]) +
         "</button>" +
         [

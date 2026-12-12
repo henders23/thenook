@@ -1,3 +1,4 @@
+import { institute } from "./institute.js";
 import { strategy } from "./strategy.js";
 import { study } from "./study.js";
 import { lane } from "./lane.js";
@@ -1246,6 +1247,7 @@ function runVillage() {
     lights,
   });
   const models = collection(scene, ship, trees, oakLeaves, visibilitySet);
+  const discovery = institute(items);
   const fort = strategy(items);
   const dock = dryDock(
     models.flagship,
@@ -1425,6 +1427,10 @@ function runVillage() {
   setLighting(1);
   $("light").onclick = () => setLighting(night ? 0 : dusk ? 2 : 1);
   for (let [name, x, z] of places) {
+    if (name === "Institute") {
+      zone(x, z - 1.1, "Enter the Institute", () => openRoom(discovery), 3.45);
+      continue;
+    }
     if (name === "Old Fort") {
       zone(x, z - 1.1, "Enter strategy room", inspectFort, 3.45);
       continue;
@@ -1590,7 +1596,7 @@ function runVillage() {
   }
   $("action").onclick = interact;
   window.onkeydown = (e) => {
-    if (dock.active || fort.active) return;
+    if (dock.active || fort.active || discovery.active) return;
     if (e.code === "Escape" && scoping && !panel.open) scope(false);
     if (panel.open || e.target.tagName === "INPUT") return;
     if (scoping && e.code === "BracketLeft") pointScope(bearing - 1);
@@ -1677,6 +1683,7 @@ function runVillage() {
       }
       const v = ray.ray.direction.y < 0.1;
       const targets = [
+        [0, 1.52, -28.8, 1.19, "Enter the Institute"],
         [-14, 3.08, -40.19, 1.03, "Enter strategy room"],
         [9, 1.15, -20.2, 0.52, "Read Paul’s notebook"],
         [6.88, 1.95, -22.34, 1.03, "Browse teaching tools"],
@@ -1825,8 +1832,14 @@ function runVillage() {
       requestAnimationFrame(loop);
       return;
     }
-    const dt = Math.min(0.05, (t - last) / 1000);
+    const frameTime = Math.max(0, (t - last) / 1000);
+    const dt = Math.min(0.05, frameTime);
     last = t;
+    if (discovery.active) {
+      discovery.render(renderer, Math.min(0.25, frameTime));
+      requestAnimationFrame(loop);
+      return;
+    }
     if (fort.active) {
       fort.render(renderer);
       requestAnimationFrame(loop);

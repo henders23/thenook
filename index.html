@@ -529,7 +529,7 @@
         padding: 7px;
       }
     }
-    body:has(#dock[open], #strategy[open])
+    body:has(#dock[open], #strategy[open], #institute[open])
       > :is(header, footer, #askPaul, #stick, #welcome) {
       visibility: hidden;
     }
@@ -686,6 +686,144 @@
         text-align: center;
       }
     }
+    #institute {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+      padding: 0;
+      color: #fff5db;
+      background: linear-gradient(#0a2429eb, transparent 26%);
+      overflow: hidden;
+      touch-action: none;
+    }
+    #institute::backdrop {
+      background: transparent;
+    }
+    #institute .hallTitle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2vh 3vw 1vh;
+    }
+    #institute h2 {
+      margin: 0;
+      font: normal clamp(21px, 3vw, 34px) Georgia;
+    }
+    #institute .stations,
+    #institute .choices {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    #institute .stations {
+      margin: 0 3vw;
+    }
+    #institute :is(a, button) {
+      width: auto;
+      padding: 9px 13px;
+      margin: 0;
+      font: 600 14px system-ui;
+      border-radius: 9px;
+    }
+    #institute button[aria-pressed="true"] {
+      background: #f6c078;
+      color: #342012;
+    }
+    #institute section {
+      position: absolute;
+      right: 3vw;
+      top: 55%;
+      transform: translateY(-50%);
+      width: min(35vw, 357px);
+      max-height: 73dvh;
+      overflow: auto;
+      touch-action: pan-y;
+      padding: 21px;
+      border: 1px solid #f3c58a;
+      border-radius: 16px;
+      background: #fff6e7;
+      color: #123b38;
+      box-shadow: 0 9px 25px #011b2355;
+    }
+    #institute h3 {
+      font: bold 24px Georgia;
+      margin: 6px 0 12px;
+    }
+    #institute p {
+      font-size: 15px;
+      line-height: 1.42;
+      margin: 12px 0;
+    }
+    #institute a {
+      display: block;
+      background: none;
+      color: #125855;
+      text-decoration: underline;
+      padding: 6px 0;
+    }
+    #institute .centre,
+    #institute .motion {
+      background: none;
+      color: #28413b;
+      text-decoration: underline;
+      box-shadow: none;
+      padding: 6px 8px 6px 0;
+    }
+    #institute .motion[hidden] {
+      display: none;
+    }
+    #institute .applications {
+      margin-top: 6px;
+      border-top: 1px solid #a69c80;
+    }
+    @media (max-width: 760px), (max-height: 540px) {
+      #institute section {
+        padding: 12px;
+        width: 39vw;
+        top: auto;
+        bottom: 2vh;
+        transform: none;
+        max-height: 72dvh;
+      }
+      #institute :is(a, button) {
+        font-size: 12px;
+        padding: 7px;
+      }
+      #institute h3 {
+        font-size: 19px;
+        margin: 0 0 7px;
+      }
+      #institute p {
+        font-size: 13px;
+        margin: 6px 0;
+      }
+      #institute .stations,
+      #institute .choices {
+        gap: 3px;
+      }
+      #institute .stations {
+        flex-wrap: nowrap;
+        overflow: auto;
+      }
+      #institute .stations button {
+        padding: 8px 5px;
+        flex: 1;
+      }
+    }
+    @media (max-width: 760px) and (orientation: portrait) {
+      #institute section {
+        width: 94vw;
+        max-height: 43dvh;
+      }
+      #institute h2 {
+        font-size: 19px;
+      }
+    }
   </style>
   <div id="loading">The Nook<small>Coming ashore…</small></div>
   <canvas id="world"></canvas>
@@ -748,6 +886,21 @@
       <div class="angles"></div>
       <a hidden target="_blank" rel="noopener"></a>
     </div>
+  </dialog>
+  <dialog id="institute" aria-labelledby="hallHeading">
+    <div class="hallTitle">
+      <h2 id="hallHeading">Institute of Discovery</h2>
+      <button class="exit">← Village</button>
+    </div>
+    <div class="stations" role="group" aria-label="Exhibits"></div>
+    <section>
+      <h3></h3>
+      <div class="choices"></div>
+      <p aria-live="polite"></p>
+      <button class="motion"></button
+      ><button class="centre">Reset view</button> <small>Drag to rotate</small>
+      <div class="applications"></div>
+    </section>
   </dialog>
   <dialog id="panel">
     <button id="close" aria-label="Close">✕</button>

@@ -13,7 +13,15 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
 - Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The note toggles optional synthesised harbour and fireplace sounds.
 
-Start at the jetty. Paul Hendrie offers an eight-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
+Start at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. Choose Show me around to start, or explore on your own. Use Ask Paul to return to the guide. Movement collapses the tour into a badge which lets you resume or end it. Pip the dog will stop for a pat. Enter the school on the left or the workshop on the right. Walk north between them, then head east across the bridge for the four multiplayer tables or west to the shipyard. Follow the ridge to the orchard and lighthouse.
+
+## Institute of Discovery
+
+Use the map, the entrance on the north side of the square or Paul’s tour. Choose a station and drag or use the left and right arrows to turn its model. The five exhibits cover an animal cell, breathing, electricity generation, Britain and a pendulum. The controls change the model and reveal a short explanation. Pause motion stops the moving demonstrations. Reduced motion starts them paused. Escape or Village returns to the square.
+
+The exhibits are simplified teaching illustrations. The energy sequence shows energy transfer without modelling reactor dynamics. The pendulum uses the small-angle approximation. The map uses modern coastline data for orientation and approximate historical markers.
+
+The hall shares the village renderer and builds each model on its first visit. The coastline in `art/britain.json` is derived from Natural Earth 1:50m via world-atlas 2.0.2, with coordinates rounded to four decimal places. See `art/Atlas-LICENSE.txt`.
 
 ## Paul’s Study and the Old Fort
 
@@ -37,7 +45,7 @@ On the balcony, choose Telescope & descent. The telescope has free look and four
 
 ## Scope
 
-The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The institute is an exterior study. The fort opens a separate interactive tabletop. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
+The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The Institute opens a separate exhibition hall. The fort opens a separate interactive tabletop. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
 
 ## Scene modules
 
