@@ -15,6 +15,8 @@ import { bay } from "./bay.js";
 import { market } from "./market.js";
 import { collection } from "./collection.js";
 import { graphics, visibility } from "./graphics.js";
+import { router } from "./route.js";
+import { pipeline } from "./post.js";
 import { catalogue } from "./fallback.js";
 import {
   distantCoast,
@@ -31,7 +33,7 @@ import { materials, contactShadows } from "./materials.js";
 import { ambience } from "./sound.js";
 import { harbour } from "./life.js";
 import { furnish } from "./interiors.js";
-import { weather, garden, lanterns } from "./atmosphere.js";
+import { weather, garden, lanterns, fireflies } from "./atmosphere.js";
 import * as T from "three";
 import items from "./items.json";
 const $ = (id) => document.getElementById(id),
@@ -58,6 +60,9 @@ function runVillage() {
     window.onresize = window.onkeydown = window.onkeyup = window.onblur = null;
     catalogue(items, "The 3D view stopped. Your projects are available here.");
   });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const post = pipeline(renderer),
+    view = { render: (s, c) => post.render(s, c) };
   const pi = Math.PI,
     V = T.Vector3,
     sin = Math.sin,
@@ -1337,6 +1342,13 @@ function runVillage() {
     trees,
   );
   flush();
+  // A separate sequence, so the fireflies never disturb the seeded scenery.
+  let spark = 77;
+  const updateFireflies = fireflies(
+    scene,
+    () => (spark = (spark * 16807) % 2147483647) / 2147483647,
+    trees,
+  );
   const panel = $("panel"),
     content = $("content"),
     keys = new Set(),
@@ -1348,11 +1360,15 @@ function runVillage() {
     night = false,
     active = null,
     spin = false,
-    goal = null;
+    goal = null,
+    settle = null,
+    lookHold = 0;
   let climb = null,
     scoping = false,
     autoStep = false;
   const p = cam.position;
+  const pitchAt = (z) =>
+    z === -36 ? 0.46 : z === -17.65 ? -0.104 : z === -36.94 ? 0.08 : -0.055;
   function arrive(x, z, a = 0) {
     climb = null;
     autoStep = false;
@@ -1360,10 +1376,9 @@ function runVillage() {
     active = null;
     p.set(x, 1.65 + ridge(z), z);
     yaw = a;
-    pitch =
-      z === -36 ? 0.46 : z === -17.65 ? -0.104 : z === -36.94 ? 0.08 : -0.055;
+    pitch = pitchAt(z);
     seated = false;
-    goal = null;
+    goal = settle = null;
     panel.close();
   }
   arrive(0, cam.aspect < 0.85 ? 11.3 : 8);
@@ -1543,7 +1558,23 @@ function runVillage() {
   $("travel").onclick = () => {
     show(
       "Village map",
-      '<div id="plan"></div><div id="stops">' +
+      '<div id="plan"></div><div id="mode" role="group" aria-label="How to travel">' +
+        [
+          ["walk", "Walk me there"],
+          ["jump", "Jump there"],
+        ]
+          .map(
+            ([m, label]) =>
+              '<button data-mode="' +
+              m +
+              '" aria-pressed="' +
+              (m === travelMode) +
+              '">' +
+              label +
+              "</button>",
+          )
+          .join("") +
+        '</div><div id="stops">' +
         places
           .map(
             ([name], i) =>
@@ -1567,37 +1598,121 @@ function runVillage() {
     $("plan").append(islandMap(places, p, land, yaw));
     content
       .querySelectorAll("[data-stop]")
-      .forEach(
-        (b) => (b.onclick = () => arrive(...places[b.dataset.stop].slice(1))),
-      );
+      .forEach((b) => (b.onclick = () => travelTo(+b.dataset.stop)));
+    for (const b of content.querySelectorAll("[data-mode]"))
+      b.onclick = () => {
+        travelMode = b.dataset.mode;
+        try {
+          localStorage.setItem("nook.travel", travelMode);
+        } catch {}
+        for (const o of content.querySelectorAll("[data-mode]"))
+          o.setAttribute("aria-pressed", o === b);
+      };
     $("express").onclick = () => startClimb(1);
   };
-  function setLighting(phase) {
+  // Day, sunset and night. Changing phase blends every value over two
+  // seconds, including the sun's direction and its static shadow map.
+  const moods = [
+    [
+      [0.78, 0.49, 0.46],
+      0xffe1ae,
+      2.7,
+      0xc8e5ff,
+      0xfad6a2,
+      1.23,
+      0xffebd4,
+      0.0075,
+      0,
+    ],
+    [
+      [0.83, 0.19, 0.63],
+      0xffa15c,
+      2.41,
+      0xffddd0,
+      0xe6af91,
+      1.04,
+      0xff9c66,
+      0.009,
+      0.31,
+    ],
+    [
+      [-0.32, 0.475, -0.82],
+      0x779aff,
+      0.85,
+      0x8399e0,
+      0x625b81,
+      0.74,
+      0x12233e,
+      0.013,
+      0.97,
+    ],
+  ].map(
+    ([
+      at,
+      sunColor,
+      sunPower,
+      above,
+      below,
+      skyPower,
+      haze,
+      density,
+      glow,
+    ]) => ({
+      at: new V(...at).normalize(),
+      colors: [sunColor, above, below, haze].map((c) => new T.Color(c)),
+      values: [sunPower, skyPower, density, glow],
+    }),
+  );
+  const mood = [0, 1, 0],
+    before = [0, 1, 0],
+    blended = [
+      sun.color,
+      skyLight.color,
+      skyLight.groundColor,
+      scene.fog.color,
+    ],
+    aim = new V();
+  let shift = 1,
+    shadowTick = 0;
+  function applyLighting() {
+    aim.set(0, 0, 0);
+    blended.forEach((c) => c.setRGB(0, 0, 0));
+    const values = [0, 0, 0, 0];
+    moods.forEach((m, i) => {
+      const w = mood[i];
+      aim.addScaledVector(m.at, w);
+      blended.forEach((c, j) => {
+        c.r += m.colors[j].r * w;
+        c.g += m.colors[j].g * w;
+        c.b += m.colors[j].b * w;
+      });
+      m.values.forEach((v, j) => (values[j] += v * w));
+    });
+    if (aim.lengthSq() < 0.01) aim.set(0, 1, 0);
+    // Keep the light above the rooftops while it swings across the sky.
+    aim.y = Math.max(aim.y, 0.16);
+    sun.position
+      .copy(aim.normalize().multiplyScalar(48))
+      .add(sun.target.position);
+    [sun.intensity, skyLight.intensity, scene.fog.density, warmth.value] =
+      values;
+    const evening = mood[0] + mood[1] > 0 ? mood[1] / (mood[0] + mood[1]) : 1;
+    sky.material.uniforms.dusk.value = sea.material.uniforms.dusk.value =
+      evening;
+    sky.material.uniforms.night.value = sea.material.uniforms.night.value =
+      mood[2];
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function setLighting(phase, instant = calm) {
     dusk = phase === 1;
     night = phase === 2;
-    warmth.value = night ? 0.97 : dusk ? 0.31 : 0;
-    sky.material.uniforms.dusk.value = sea.material.uniforms.dusk.value = +dusk;
-    const direction = night
-      ? [-0.32, 0.475, -0.82]
-      : dusk
-        ? [0.83, 0.19, 0.63]
-        : [0.78, 0.49, 0.46];
-    sun.position
-      .set(...direction)
-      .normalize()
-      .multiplyScalar(48)
-      .add(sun.target.position);
-    skyLight.color.set(night ? 0x8399e0 : dusk ? 0xffddd0 : 0xc8e5ff);
-    skyLight.groundColor.set(night ? 0x625b81 : dusk ? 0xe6af91 : 0xfad6a2);
-    scene.fog.density = night ? 0.013 : dusk ? 0.009 : 0.0075;
-    renderer.shadowMap.needsUpdate = true;
-
-    sky.material.uniforms.night.value = sea.material.uniforms.night.value =
-      +night;
-    sun.intensity = night ? 0.85 : dusk ? 2.41 : 2.7;
-    sun.color.set(night ? 0x779aff : dusk ? 0xffa15c : 0xffe1ae);
-    skyLight.intensity = night ? 0.74 : dusk ? 1.04 : 1.23;
-    scene.fog.color.set(night ? 0x12233e : dusk ? 0xff9c66 : 0xffebd4);
+    before.splice(0, 3, ...mood);
+    shift = instant ? 1 : 0;
+    if (instant) {
+      mood.fill(0);
+      mood[phase] = 1;
+      applyLighting();
+    }
     $("light").textContent = night ? "☀" : dusk ? "☾" : "◒";
     $("light").title = $("light").ariaLabel = night
       ? "Switch to daylight"
@@ -1605,7 +1720,19 @@ function runVillage() {
         ? "Switch to night"
         : "Switch to sunset";
   }
-  setLighting(1);
+  function blendLighting(dt) {
+    if (shift >= 1) return;
+    shift = Math.min(1, shift + dt / 2);
+    const k = shift * shift * (3 - 2 * shift),
+      phase = night ? 2 : dusk ? 1 : 0;
+    for (let i = 0; i < 3; i++)
+      mood[i] = before[i] + ((i === phase ? 1 : 0) - before[i]) * k;
+    const shadows = renderer.shadowMap.needsUpdate;
+    applyLighting();
+    // Redrawing the shadow map every third frame keeps the change smooth.
+    if (shift < 1 && shadowTick++ % 3) renderer.shadowMap.needsUpdate = shadows;
+  }
+  setLighting(1, true);
   $("light").onclick = () => setLighting(night ? 0 : dusk ? 2 : 1);
   for (let [name, x, z] of places) {
     if (name === "Institute") {
@@ -1822,7 +1949,11 @@ function runVillage() {
     joy.x = joy.y = 0;
     $("knob").style.transform = "";
   };
-  let drag = null;
+  let drag = null,
+    lookSign = 1;
+  try {
+    if (localStorage.getItem("nook.look") === "pull") lookSign = -1;
+  } catch {}
   canvas.onpointerdown = (e) => {
     if (voyage.active) {
       voyage.finish();
@@ -1830,13 +1961,15 @@ function runVillage() {
     }
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, y: e.clientY, a: yaw, b: pitch };
-    goal = null;
+    settle = null;
   };
   canvas.onpointermove = (e) => {
     if (!drag) return;
-    yaw = drag.a - (e.clientX - drag.x) * 0.005;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6)
+      lookHold = performance.now() + 2200;
+    yaw = drag.a - (e.clientX - drag.x) * 0.005 * lookSign;
     pitch = T.MathUtils.clamp(
-      drag.b - (e.clientY - drag.y) * 0.005,
+      drag.b - (e.clientY - drag.y) * 0.005 * lookSign,
       -1.24,
       1.23,
     );
@@ -1857,6 +1990,7 @@ function runVillage() {
       Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6 &&
       !seated
     ) {
+      goal = null;
       const ray = new T.Raycaster();
       ray.setFromCamera(
         {
@@ -1922,7 +2056,7 @@ function runVillage() {
         for (let i = 0.08; i <= 85; i += 0.08) {
           ray.ray.at(i, hit);
           if (hit.y <= ridge(hit.z)) {
-            goal = hit.clone();
+            walkTo(hit.x, hit.z);
             break;
           }
         }
@@ -1938,23 +2072,124 @@ function runVillage() {
       return next > 0.45 ** 2 || next > (p.x - a) ** 2 + (p.z - b) ** 2;
     });
   }
+  const grounded = (x, z) =>
+    land.some(
+      ([a, b, w, d]) => Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= d / 2,
+    ) &&
+    !walls.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d);
   function safe(x, z) {
-    return (
-      land.some(
-        ([a, b, w, d]) => Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= d / 2,
-      ) &&
-      clearOfPeople(x, z) &&
-      !walls.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d)
-    );
+    return grounded(x, z) && clearOfPeople(x, z);
   }
+  const routes = router((x, z) => !grounded(x, z));
+  // Breadcrumbs and a destination ring for the current walk.
+  const crumbs = new T.InstancedMesh(
+    new T.CircleGeometry(0.075, 10).rotateX(-pi / 2),
+    new T.MeshBasicMaterial({
+      color: 0xffe7a3,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    }),
+    90,
+  );
+  crumbs.count = 0;
+  crumbs.frustumCulled = false;
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.26, 0.36, 28).rotateX(-pi / 2),
+    crumbs.material,
+  );
+  ring.visible = false;
+  scene.add(crumbs, ring);
+  const crumb = new T.Matrix4();
+  function drawRoute() {
+    ring.visible = Boolean(goal);
+    if (!goal) {
+      crumbs.count = 0;
+      return;
+    }
+    let n = 0,
+      x = p.x,
+      z = p.z,
+      carry = 1.1;
+    for (let i = goal.i; i < goal.pts.length && n < 90; i++) {
+      const [u, v] = goal.pts[i],
+        length = Math.hypot(u - x, v - z);
+      for (; carry < length && n < 90; carry += 0.85) {
+        const a = x + ((u - x) * carry) / length,
+          b = z + ((v - z) * carry) / length;
+        crumbs.setMatrixAt(n++, crumb.makeTranslation(a, ridge(b) + 0.05, b));
+      }
+      carry -= length;
+      x = u;
+      z = v;
+    }
+    crumbs.count = n;
+    crumbs.instanceMatrix.needsUpdate = true;
+    ring.position.set(x, ridge(z) + 0.055, z);
+    ring.scale.setScalar(calm ? 1 : 1 + 0.12 * sin(performance.now() * 0.005));
+  }
+  function walkTo(x, z, extra) {
+    const pts = routes.find(
+      p.x,
+      p.z,
+      x,
+      z,
+      neighbours.map((o) => [o.x, o.z]),
+    );
+    goal = pts && { pts, i: 0, stuck: 0, ...extra };
+    settle = null;
+    return goal;
+  }
+  let travelMode = calm ? "jump" : "walk";
+  try {
+    travelMode = localStorage.getItem("nook.travel") || travelMode;
+  } catch {}
+  // Walk to a map destination when a route exists. Otherwise jump.
+  function travelTo(i, mode = travelMode) {
+    const [name, x, z, a = 0] = places[i];
+    const near = Math.hypot(p.x - x, p.z - z) < 1.5;
+    if (mode === "walk" && climb === null && !seated && !near) {
+      panel.close();
+      if (walkTo(x, z, { name, yaw: a, pitch: pitchAt(z), fast: true })) return;
+    }
+    arrive(x, z, a);
+  }
+  if (location.search.includes("debug"))
+    window.nook = {
+      safe,
+      walls,
+      land,
+      zones,
+      p,
+      places,
+      travelTo,
+      walkTo,
+      view(x, z, a = 0, b = -0.055) {
+        arrive(x, z, a);
+        pitch = b;
+      },
+      get state() {
+        return { x: p.x, z: p.z, yaw, pitch, walking: Boolean(goal) };
+      },
+    };
   const key = (k) => Number(keys.has(k));
+  const velocity = new T.Vector2();
+  let stride = 0,
+    sway = 0;
+  function turnTo(angle, rate) {
+    const d = Math.atan2(sin(angle - yaw), cos(angle - yaw));
+    yaw += d * Math.min(1, rate);
+    return Math.abs(d);
+  }
   function move(dt) {
     if (seated || panel.open || $("lesson").open) {
       if (seated && !panel.open)
         yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 1.7;
+      velocity.set(0, 0);
       return;
     }
-    yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 1.7;
+    const turn = key("ArrowLeft") - key("ArrowRight");
+    yaw += turn * dt * 1.7;
     if (climb !== null) {
       walkSpiral(dt);
       return;
@@ -1963,29 +2198,82 @@ function runVillage() {
       b = key("KeyS") - key("KeyW") + key("ArrowDown") - key("ArrowUp") + joy.y;
     let x = a * cos(yaw) + b * sin(yaw),
       z = b * cos(yaw) - a * sin(yaw);
-    if (a || b) goal = null;
+    if (a || b || turn) {
+      goal = null;
+      settle = null;
+    }
+    let pace = key("ShiftLeft") || key("ShiftRight") ? 6 : 3.4;
     if (goal) {
-      x = goal.x - p.x;
-      z = goal.z - p.z;
-      if (Math.hypot(x, z) < 0.15) {
+      let [u, v] = goal.pts[goal.i];
+      while (
+        goal.i < goal.pts.length - 1 &&
+        Math.hypot(u - p.x, v - p.z) < 0.45
+      )
+        [u, v] = goal.pts[++goal.i];
+      x = u - p.x;
+      z = v - p.z;
+      const left = Math.hypot(x, z),
+        last = goal.i === goal.pts.length - 1;
+      if (last && left < 0.12) {
+        if (goal.name) settle = { yaw: goal.yaw, pitch: goal.pitch };
         goal = null;
-        return;
+        x = z = 0;
+        velocity.set(0, 0);
+      } else {
+        if (goal.fast) pace = 5.4;
+        if (last) pace *= Math.min(1, 0.3 + left / 1.2);
+        x /= left;
+        z /= left;
+      }
+    } else {
+      const length = Math.hypot(x, z);
+      if (length > 1) {
+        x /= length;
+        z /= length;
       }
     }
-    let speed =
-      (dt * (key("ShiftLeft") ? 6 : 3.4)) /
-      Math.max(goal ? 0.01 : 1, Math.hypot(x, z));
-    let u = p.x + x * speed,
-      v = p.z + z * speed;
+    // Ease in and out of each step instead of starting at full speed.
+    velocity.lerp({ x: x * pace, y: z * pace }, 1 - Math.exp(-dt * 13));
+    if (velocity.lengthSq() < 0.0004) velocity.set(0, 0);
+    const u = p.x + velocity.x * dt,
+      v = p.z + velocity.y * dt,
+      fromX = p.x,
+      fromZ = p.z;
     if (safe(u, p.z)) p.x = u;
+    else velocity.x = 0;
     if (safe(p.x, v)) p.z = v;
-    p.y = 1.65 + ridge(p.z);
-    if (goal && (p.x !== u || p.z !== v)) goal = null;
+    else velocity.y = 0;
+    const moved = Math.hypot(p.x - fromX, p.z - fromZ);
+    if (goal) {
+      // A villager can step into the way. Plan again, then give up.
+      goal.stuck = moved < pace * dt * 0.25 ? goal.stuck + dt : 0;
+      if (goal.stuck > 0.45) {
+        const [u, v] = goal.pts[goal.pts.length - 1];
+        const { name, yaw: a, pitch: b, fast, tries = 0 } = goal;
+        if (tries > 2) goal = null;
+        else walkTo(u, v, { name, yaw: a, pitch: b, fast, tries: tries + 1 });
+      }
+      if (goal && !drag && performance.now() > lookHold && moved > 0) {
+        turnTo(Math.atan2(-velocity.x, -velocity.y), dt * 3.2);
+        if (goal.fast) pitch += (-0.05 - pitch) * Math.min(1, dt * 1.5);
+      }
+    } else if (settle && !drag) {
+      pitch += (settle.pitch - pitch) * Math.min(1, dt * 4);
+      if (
+        turnTo(settle.yaw, dt * 4) < 0.01 &&
+        Math.abs(settle.pitch - pitch) < 0.01
+      )
+        settle = null;
+    }
+    stride += moved * 1.75;
+    sway += ((moved > 0.001 && !calm ? 1 : 0) - sway) * Math.min(1, dt * 8);
+    p.y = 1.65 + ridge(p.z) + 0.022 * sway * sin(stride * 2);
   }
   const touch = matchMedia("(pointer:coarse)").matches || innerWidth < 720;
-  $("hint").textContent = touch
-    ? "Drag to look · Joystick to walk"
-    : "WASD to walk  ·  Drag to look  ·  Tap the ground to move";
+  const guidance = touch
+    ? "Drag to look · Joystick to walk · Tap the ground to go there"
+    : "WASD to walk  ·  Drag to look  ·  Click the ground to go there";
+  $("hint").textContent = guidance;
   function configure() {
     coastQuality(quality.level);
     const config = quality.preset;
@@ -2003,6 +2291,10 @@ function runVillage() {
       m.bumpMap = quality.level === 0 ? null : m.map;
       m.needsUpdate = true;
     }
+    // The glow pass needs lamps brighter than white walls to pick them out.
+    post.configure(config.samples);
+    glow.color.setScalar(post.active ? 2.6 : 1);
+    lights.gain = post.active ? 0.5 : 1;
     $("graphics").title = "Graphics · " + config.name;
   }
   configure();
@@ -2010,8 +2302,8 @@ function runVillage() {
     const notes = {
       auto: "Adjust to the measured frame rate.",
       light: "Lower resolution and simpler shading for older laptops.",
-      balanced: "Moderate detail and soft shadows.",
-      high: "Sharper textures and longer sightlines.",
+      balanced: "Soft shadows, lamp glow and gentle highlights.",
+      high: "Sharper textures, longer sightlines and full glow.",
     };
     show(
       "Graphics & sound",
@@ -2021,6 +2313,7 @@ function runVillage() {
       <button id="effectsToggle"></button><label for="volume">Village volume · <output id="volumeValue" for="volume"></output></label>
       <input type="range" min="0" max="100" id="volume">
       </div>` +
+        '<button id="lookStyle"></button>' +
         "<p>Current detail · " +
         quality.preset.name +
         " · " +
@@ -2046,6 +2339,20 @@ function runVillage() {
           .join(""),
     );
     sound.settings();
+    const style = $("lookStyle");
+    const describe = () =>
+      (style.innerHTML =
+        "Dragging " +
+        (lookSign > 0 ? "turns your head" : "pulls the scene") +
+        "<span>Tap to switch how drag-to-look feels.</span>");
+    describe();
+    style.onclick = () => {
+      lookSign = -lookSign;
+      try {
+        localStorage.setItem("nook.look", lookSign > 0 ? "turn" : "pull");
+      } catch {}
+      describe();
+    };
     for (const b of content.querySelectorAll("[data-quality]"))
       b.onclick = () => {
         quality.choose(b.dataset.quality);
@@ -2065,22 +2372,22 @@ function runVillage() {
     const dt = Math.min(0.05, frameTime);
     last = t;
     if (table.active) {
-      table.render(renderer, dt);
+      table.render(view, dt);
       requestAnimationFrame(loop);
       return;
     }
     if (discovery.active) {
-      discovery.render(renderer, Math.min(0.25, frameTime));
+      discovery.render(view, Math.min(0.25, frameTime));
       requestAnimationFrame(loop);
       return;
     }
     if (fort.active) {
-      fort.render(renderer, dt);
+      fort.render(view, dt);
       requestAnimationFrame(loop);
       return;
     }
     if (dock.active) {
-      dock.render(renderer, dt);
+      dock.render(view, dt);
       requestAnimationFrame(loop);
       return;
     }
@@ -2100,7 +2407,8 @@ function runVillage() {
         ? 0
         : Math.hypot(p.x - oldX, p.z - oldZ);
 
-    lights.update(t, dusk, night, p.y > 10);
+    blendLighting(Math.min(0.25, frameTime));
+    lights.update(t, mood[1], mood[2], p.y > 10);
     if (!sailing || p.z < 9.1)
       models.update(panel.open ? 0 : dt, p, guideZone, Boolean(paul.stop()));
     else {
@@ -2117,7 +2425,7 @@ function runVillage() {
       const site = lightSites[i];
       lamp.position.copy(site);
       lamp.intensity =
-        (night ? 32 : dusk ? 18 : site.z < -19 ? 9 : 2) *
+        (mood[2] * 32 + mood[1] * 18 + mood[0] * (site.z < -19 ? 9 : 2)) *
         (1 - T.MathUtils.smoothstep(site.distanceTo(p), 6, 14));
     });
     cam.rotation.set(pitch, yaw, 0, "YXZ");
@@ -2171,6 +2479,15 @@ function runVillage() {
     if ($("place").textContent !== place) $("place").textContent = place;
     $("action").hidden = !active;
     $("hint").hidden = !!active;
+    const advice = goal?.name
+      ? "Walking to " +
+        goal.name +
+        "  ·  " +
+        (touch ? "Tap" : "Click") +
+        " or move to stop"
+      : guidance;
+    if ($("hint").textContent !== advice) $("hint").textContent = advice;
+    drawRoute();
     if (active) {
       const label = active.label + (touch ? "" : "  ·  E");
       if ($("action").textContent !== label) $("action").textContent = label;
@@ -2181,6 +2498,7 @@ function runVillage() {
           m.position.distanceToSquared(p) <
           (quality.level === 0 ? 16 : 38) ** 2;
     updateLandscape(t, p, quality.level);
+    updateFireflies(t, 0.55 * mood[1] + mood[2], canvas.height);
     const running = stories.update(panel.open ? 0 : dt, p, quality.level);
     sound.update(
       p,
@@ -2192,7 +2510,7 @@ function runVillage() {
     );
     updateBay(panel.open ? 0 : dt, quality.level, night, cam, running);
     visibilitySet.refresh(p, quality.level, scoping);
-    renderer.render(scene, cam);
+    post.render(scene, cam);
     stories.finish(canvas);
     requestAnimationFrame(loop);
   }

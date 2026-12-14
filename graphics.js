@@ -1,9 +1,23 @@
 import * as T from "three";
 
 export const presets = [
-  { name: "Light", pixels: 610000, ratio: 1, shadow: 0, range: 1 },
-  { name: "Balanced", pixels: 1120000, ratio: 1.15, shadow: 1024, range: 1.5 },
-  { name: "High", pixels: 2200000, ratio: 1.5, shadow: 2048, range: 2.4 },
+  { name: "Light", pixels: 610000, ratio: 1, shadow: 0, range: 1, samples: 0 },
+  {
+    name: "Balanced",
+    pixels: 1120000,
+    ratio: 1.15,
+    shadow: 1024,
+    range: 1.5,
+    samples: 4,
+  },
+  {
+    name: "High",
+    pixels: 2200000,
+    ratio: 1.5,
+    shadow: 2048,
+    range: 2.4,
+    samples: 4,
+  },
 ];
 const names = ["light", "balanced", "high"];
 const storage = "nook.graphics";

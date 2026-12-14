@@ -40,12 +40,14 @@ export function weather(sky, sea, random) {
  gold+=vec3(1.,.54,.17)*(pow(eveningSun,32.)+2.*pow(eveningSun,2200.));
  c=mix(c,gold,dusk);
  vec2 starCell=r.xy*183.;
- float stars=step(.979,n(floor(starCell)+.5))*(1.-smoothstep(.0,.24,length(fract(starCell)-.5)))*smoothstep(.05,.28,h);
+ float starSeed=n(floor(starCell)+.5);
+ float stars=step(.979,starSeed)*(1.-smoothstep(.0,.24,length(fract(starCell)-.5)))*smoothstep(.05,.28,h);
+ stars*=1.25+.55*sin(time*11.+starSeed*900.);
  float moon=max(0.,dot(r,normalize(vec3(-.32,.475,-.82))));
  float disc=smoothstep(.99941,.99956,moon);
  vec3 midnight=mix(vec3(.066,.108,.174),vec3(.005,.011,.042),smoothstep(0.,.58,h));
  midnight+=vec3(.38,.57,1.)*(pow(moon,46.)*.18+pow(moon,580.)*.23);
- midnight+=disc*vec3(.98,.94,.81)+stars*.93*(1.-disc);
+ midnight+=disc*vec3(1.6,1.52,1.3)+stars*.93*(1.-disc);
  c=mix(c,mix(midnight,vec3(.058,.08,.135),clouds*.71),night);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -73,7 +75,11 @@ export function weather(sky, sea, random) {
  float fresnel=pow(1.-clamp(dot(ray,normal),.0,1.),3.);
  vec3 c=mix(vec3(.011,.57,.51),vec3(.004,.155,.32),depth);
  c=mix(c,vec3(.55,.79,.96),fresnel*.82)+.09*a+froth*.12;
- c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.49,.46)))),180.);
+ // Scattered glints along the path of the sun or moon. Values above one
+ // feed the glow pass and simply clip to white without it.
+ float glint=0.;
+ if(!lean)glint=smoothstep(.36,.5,n(p*6.1+vec2(t*1.7,-t))*n(p*4.3-vec2(t,.6*t)))*ripple;
+ c+=vec3(2.,1.6,1.)*(pow(max(0.,dot(ref,normalize(vec3(.78,.49,.46)))),180.)+glint*pow(max(0.,dot(ref,normalize(vec3(.78,.49,.46)))),9.));
  c+=.47*ripple*smoothstep(.39,.51,b+a*.33);
  // Reuse the wave field to break the foam into irregular bands along
  // the stone quays. No reflection camera or additional texture lookups.
@@ -98,7 +104,8 @@ export function weather(sky, sea, random) {
   c=mix(c,vec3(.85,.96,.94),trail*foam*(.53+.44*a));
  }
  c=mix(c,vec3(.36,.61,.83),smoothstep(45.,139.,distance(v,cameraPosition)));
- float shine=pow(max(0.,dot(ref,normalize(vec3(.83,.19,.63)))),125.);
+ float lowSun=max(0.,dot(ref,normalize(vec3(.83,.19,.63))));
+ float shine=pow(lowSun,125.)+1.5*glint*pow(lowSun,7.);
  c=mix(c,c*vec3(.4,.25,.43)+vec3(.9,.25,.05)*(fresnel*.68+shine*1.4),dusk);
  // Approximate the launch reflection by projecting the reflected ray
  // onto three horizontal slices of the moving hull and wheelhouse.
@@ -117,7 +124,7 @@ export function weather(sky, sea, random) {
  }
  c*=mix(1.,.083,night);
  float silver=max(0.,dot(ref,normalize(vec3(-.32,.475,-.82))));
- c+=night*vec3(.62,.79,1.)*(pow(silver,154.)*.86+pow(silver,19.)*.069);
+ c+=night*vec3(.62,.79,1.)*(pow(silver,154.)*.86+pow(silver,19.)*.069+1.6*glint*pow(silver,10.));
  if(abs(p.x)<6.&&abs(p.y-6.)<10.){
    vec2 post=vec2(sign(p.x)*1.78,clamp(floor(p.y/6.+.5),0.,2.)*6.);
    vec2 delta=p-post;
@@ -247,11 +254,71 @@ export function lanterns(scene, texture) {
     add,
     pools,
     glass,
+    gain: 1,
+    // Dusk and night arrive as weights so the lamps fade up with the sky.
     update(t, dusk, night, above) {
-      halo.opacity = night ? 0.97 : dusk ? 0.72 : 0.12;
-      glass.emissiveIntensity = night ? 1.1 : dusk ? 0.62 : 0.035;
-      beam.visible = (night || dusk) && !above;
+      halo.opacity = (0.12 + 0.6 * dusk + 0.85 * night) * this.gain;
+      glass.emissiveIntensity = 0.035 + 0.585 * dusk + 1.065 * night;
+      beam.visible = dusk + night > 0.5 && !above;
       beam.rotation.y = still ? -1.1 : -t * 0.00028;
     },
+  };
+}
+
+// Fireflies drift around the oaks and the orchard once the light fades.
+// A single draw call of points. The vertex shader does all the movement.
+export function fireflies(scene, random, trees) {
+  const spots = [];
+  for (const [x, y, z, h] of trees)
+    for (let i = 0; i < 5; i++) {
+      const a = random() * Math.PI * 2,
+        r = 0.9 + random() * h * 0.55;
+      spots.push(
+        x + Math.cos(a) * r,
+        y + 0.5 + random() * 2.3,
+        z + Math.sin(a) * r,
+      );
+    }
+  for (let i = 0; i < 46; i++)
+    spots.push(-9 + random() * 16, 1.85 + random() * 1.9, -46 + random() * 8);
+  const seeds = Float32Array.from({ length: spots.length / 3 }, random);
+  const geometry = new T.BufferGeometry()
+    .setAttribute("position", new T.Float32BufferAttribute(spots, 3))
+    .setAttribute("seed", new T.BufferAttribute(seeds, 1));
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    uniforms: {
+      time: { value: 0 },
+      amount: { value: 0 },
+      scale: { value: 600 },
+    },
+    vertexShader: `attribute float seed;uniform float time,scale;varying float lit;
+    void main(){
+      vec3 q=position+vec3(sin(time*.31+seed*40.),.45*sin(time*.47+seed*17.),cos(time*.27+seed*29.))*.8;
+      lit=smoothstep(.1,1.,sin(time*(1.1+seed)+seed*90.));
+      vec4 mv=modelViewMatrix*vec4(q,1.);
+      gl_PointSize=min(18.,scale*(.035+.05*lit)/-mv.z);
+      gl_Position=projectionMatrix*mv;
+    }`,
+    fragmentShader: `uniform float amount;varying float lit;
+    void main(){
+      float d=length(gl_PointCoord-.5)*2.;
+      float core=smoothstep(1.,0.,d);
+      gl_FragColor=vec4(vec3(1.9,1.75,.55)*core*core*(.25+lit)*amount,1.);
+      #include <colorspace_fragment>
+    }`,
+  });
+  const swarm = new T.Points(geometry, material);
+  swarm.frustumCulled = false;
+  swarm.visible = false;
+  scene.add(swarm);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (t, amount, height) => {
+    swarm.visible = amount > 0.02;
+    material.uniforms.amount.value = amount;
+    material.uniforms.scale.value = height;
+    if (!still) material.uniforms.time.value = t * 0.001;
   };
 }

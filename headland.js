@@ -203,8 +203,9 @@ export function headland({
     [14.7, -26],
     [23, -25],
     [33.5, -23],
-    [15, -32],
-    [-6, -32],
+    // Kept to the edges so the passages north of the square stay open.
+    [16.05, -34.6],
+    [-25.9, -33.4],
   ]) {
     let h = 4.2 + rand() * 2;
     cyl(x, h * 0.23, z, 0.22, h * 0.45, 0.22, brown, timber);

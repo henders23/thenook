@@ -21,6 +21,18 @@
       touch-action: none;
       cursor: grab;
     }
+    canvas:active {
+      cursor: grabbing;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #world {
+        opacity: 0;
+        transition: opacity 1.2s ease-out;
+      }
+      body:not(:has(#loading)) #world {
+        opacity: 1;
+      }
+    }
     header,
     footer {
       position: fixed;
@@ -301,6 +313,24 @@
       width: 100%;
       max-height: 40dvh;
     }
+    #mode {
+      display: flex;
+      gap: 5px;
+      margin-top: 12px;
+    }
+    #mode button {
+      flex: 1;
+      margin: 0;
+      padding: 8px;
+      font-size: 14px;
+      background: #0c302f;
+      opacity: 0.62;
+    }
+    #mode button[aria-pressed="true"] {
+      opacity: 1;
+      background: #1c6a62;
+      border-color: #ffe7a3;
+    }
     #stops {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -366,7 +396,8 @@
       }
     }
 
-    .quality span {
+    .quality span,
+    #lookStyle span {
       display: block;
       font-weight: 400;
       font-size: 13px;

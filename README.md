@@ -8,10 +8,10 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 
 ## Explore
 
-- Walk with WASD, or use up/down and turn with left/right. Hold Shift to move faster. Drag to look. Tap the ground to move in a straight line until blocked.
+- Walk with WASD, or use up/down and turn with left/right. Hold Shift to move faster. Drag to look. Tap or click the ground to walk there. The route goes round buildings and villagers, a dotted trail shows the way, and the view turns to follow it. Drag to look around on the way. Tap again or press a movement key to stop.
 - On touchscreens use the lower-left joystick and drag elsewhere to look.
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
-- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles music and the speaker toggles village sounds. Use the gear icon for separate volume controls.
+- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to travel to a landmark. **Walk me there** follows a route on foot and **Jump there** moves you instantly. The choice is remembered. Reduced motion starts on Jump. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles music and the speaker toggles village sounds. Use the gear icon for separate volume controls.
 
 On your first visit, a short boat ride takes you to the jetty. Skip it with Escape or Skip. Reduced motion bypasses the automatic ride. Choose Replay the boat arrival on the map to watch again.
 
@@ -21,7 +21,7 @@ Meet Paul at the jetty. Paul Hendrie offers a nine-stop tour and six shortcuts. 
 
 Choose Ask Paul at the welcome card or from the village badge. Try “I teach academic writing to four students”, then “Another option”, “Compare the two” or “What about on my own?”. Use “What’s nearby?” for the nearest landmark. Project buttons open details, previews or the relevant location. Expand Tour & village shortcuts for the original tour.
 
-The guide matches questions against local topics, the catalogue and authored suggestions. It handles project and village questions within that scope. It keeps up to eight exchanges in the page’s memory. Start over or reload to clear the conversation. No questions are sent to a server. Run `node --test` to check the guide and sound behaviour.
+The guide matches questions against local topics, the catalogue and authored suggestions. It handles project and village questions within that scope. It keeps up to eight exchanges in the page’s memory. Start over or reload to clear the conversation. No questions are sent to a server. Run `node --test` to check the guide, sound and route behaviour.
 
 ## Try a project in the village
 
@@ -70,6 +70,8 @@ The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the
 ## Scene modules
 
 - `main.js` builds the island, handles navigation, lighting and the project directory.
+- `route.js` builds a quarter-metre walkability grid on first use and finds routes with A*. Cells near walls cost more, so routes prefer open streets. Run `node --test route.test.js` to check it.
+- `post.js` holds the glow and grading pipeline described under Laptop graphics.
 - `dock.js` creates the inspection hall, lighting and camera controls.
 - `lane.js` adds the waterfront stonework, windows, planted galleries and street lighting.
 - `interiors.js` places furniture, collision footprints and exhibit prompts.
@@ -82,6 +84,10 @@ The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the
 The independent snapshot in items.json uses the original catalogue order for display groups in main.js. Keep that order when editing. A null URL opens a preview only. Publishing changes here does not change the linked apps.
 
 ## Laptop graphics
+
+Balanced and High draw into a multisampled half-float target. `post.js` then adds a quarter-resolution glow around lamps, windows, the sun, the moon and sea glints, rolls off clipped highlights, and applies a light vignette in one full-screen pass. Colours below 0.76 pass through unchanged, so both paths share one palette. Light draws straight to the canvas and skips all of it. The pipeline also turns itself off where half-float render targets are unavailable.
+
+Day, sunset and night blend over two seconds, including the sun's direction. The static shadow map redraws every third frame during the change. Reduced motion switches instantly. Fireflies are one draw call of points and appear at sunset and night. The gear menu also has a switch for whether dragging turns your head or pulls the scene.
 
 The gear menu offers Auto, Light, Balanced and High. Auto starts on Light for devices reporting four or fewer logical processors or 4 GB or less of memory. Other devices start on Balanced. Two sustained slow samples below 27 fps reduce detail. Five above 54 fps increase it. Open menus and hidden tabs are excluded. A manual setting persists where browser storage is available.
 
@@ -131,3 +137,7 @@ The soundtrack is the original *Discovery in the Deep* from The Hideaway (`publi
 - In daylight or at sunset, listen for gulls near the water. The school bell rings on approach and on the quarter hour, with a cooldown.
 - Turn near the cart or inn to hear the direction of the wordless chatter. The hearth crackles inside the inn. Start, stop or change the workshop machine's speed to change its ticking.
 - Run `node --test sound.test.js` to check surface selection, night behaviour, bell direction and gear timing.
+
+## Checking a change
+
+Add `?debug` to the address to expose `window.nook` in the console. `nook.view(x, z, yaw, pitch)` places the camera, `nook.travelTo(index)` starts a map journey and `nook.state` reports position and whether a walk is in progress. The two cypresses that used to stand in the passages north of the square now sit at the edges. Keep new props out of those passages, because they are the routes to the orchard, fort and lighthouse.
