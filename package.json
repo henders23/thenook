@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "models": "node art/model.mjs",
+    "models": "node art/paul.mjs && node art/model.mjs",
     "dev": "esbuild main.js --bundle --loader:.webp=dataurl --loader:.glb=dataurl --outfile=dist/game.js --servedir=.",
     "build": "node build.js"
   },
@@ -12,6 +12,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "meshoptimizer": "^0.25.0"
   }
 }

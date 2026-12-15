@@ -15,7 +15,8 @@ export function collection(scene, ship, trees, foliage, visibility) {
     head,
     arm,
     forearm,
-    eyes,
+    hand,
+    lids,
     rest,
     elapsed = 0,
     wave = 0,
@@ -49,15 +50,25 @@ export function collection(scene, ship, trees, foliage, visibility) {
   ]).then(([guide, tree, scout, flagship]) => {
     guide.position.set(2.3, 0, -0.63);
     guide.rotation.y = -0.21;
+    // The village shadow map is too coarse for a face. Paul carries his own
+    // baked contact shading and only casts onto the ground.
+    guide.traverse((o) => {
+      if (!o.isMesh) return;
+      o.receiveShadow = false;
+      if (o.material.transparent) o.castShadow = false;
+    });
     scene.add(guide);
     keeper = guide;
     head = guide.getObjectByName("Paul");
     arm = guide.getObjectByName("Greeting");
     forearm = guide.getObjectByName("Wave");
-    eyes = guide.getObjectByName("Eyes");
+    hand = guide.getObjectByName("WaveHand");
+    lids = guide.getObjectByName("Lids");
     rest = guide.getObjectByName("Rest");
-    rest.rotation.x = -0.37;
-    rest.rotation.z = -0.27;
+    // Relax both arms: elbows a little out, forearms hanging forward.
+    guide.getObjectByName("Sleeve").rotation.z = 0.05;
+    arm.rotation.z = -0.05;
+    rest.rotation.x = forearm.rotation.x = -0.3;
     ship.add(scout);
     visibility.prop(ship, 15);
     display = flagship;
@@ -109,15 +120,17 @@ export function collection(scene, ship, trees, foliage, visibility) {
         T.MathUtils.smoothstep(wave, 0, 0.55) *
         T.MathUtils.smoothstep(2.4 - wave, 0, 0.48);
       // Keep the elbow out to the side. The forearm swings above it.
-      arm.rotation.z = -lift * (presenting ? 0.84 : 1.22);
+      arm.rotation.z = -0.05 - lift * (presenting ? 0.84 : 1.22);
       arm.rotation.x = -0.13 * lift;
       forearm.rotation.z =
         -lift * (presenting ? 0.59 : 1.64 + 0.26 * Math.sin(wave * 10));
       if (presenting) head.rotation.y -= lift * 0.5 * (1 - Math.exp(-4 * dt));
-      forearm.rotation.x = -0.19 * (1 - lift);
-      rest.rotation.x = -0.37 - 0.036 * Math.sin(elapsed * 1.8);
-      eyes.scale.y =
-        1 - 0.96 * Math.max(0, 1 - Math.abs((elapsed % 4.7) - 3.5) / 0.085);
+      forearm.rotation.x = -0.3 * (1 - lift);
+      // Turn the palm towards the visitor as the hand comes up.
+      hand.rotation.y = -lift * (presenting ? 1.15 : 1.5);
+      rest.rotation.x = -0.3 - 0.03 * Math.sin(elapsed * 1.8);
+      lids.rotation.x =
+        0.78 * Math.max(0, 1 - Math.abs((elapsed % 4.7) - 3.5) / 0.085);
       head.rotation.z = 0.048 * lift;
     },
   };

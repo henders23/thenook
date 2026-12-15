@@ -65,7 +65,7 @@ On the balcony, choose Telescope & descent. The telescope has free look and four
 
 ## Scope
 
-The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The Institute opens a separate exhibition hall. The fort opens a separate interactive tabletop. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
+The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The Institute opens a separate exhibition hall. The fort opens a separate interactive tabletop. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Paul is sculpted in `art/paul.mjs` from blended forms (face, hair, hands and clothes) and meshed by `art/sculpt.mjs`; the scenery models come from `art/model.mjs`. Run `npm run models` to rebuild them. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
 
 ## Finding things
 
