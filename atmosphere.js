@@ -48,6 +48,7 @@ export function weather(sky, sea, random) {
  midnight+=disc*vec3(.98,.94,.81)+stars*.93*(1.-disc);
  c=mix(c,mix(midnight,vec3(.058,.08,.135),clouds*.71),night);
  gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`;
   sea.material.uniforms.cutter = { value: new T.Vector4() };
@@ -71,7 +72,7 @@ export function weather(sky, sea, random) {
  vec3 ref=reflect(-ray,normal);
  float froth=smoothstep(.75,.9,f(p*2.+a));
  float fresnel=pow(1.-clamp(dot(ray,normal),.0,1.),3.);
- vec3 c=mix(vec3(.011,.57,.51),vec3(.004,.155,.32),depth);
+ vec3 c=mix(vec3(.03,.36,.37),vec3(.008,.13,.24),depth);
  c=mix(c,vec3(.55,.79,.96),fresnel*.82)+.09*a+froth*.12;
  c+=vec3(2.,1.6,1.)*pow(max(0.,dot(ref,normalize(vec3(.78,.49,.46)))),180.);
  c+=.47*ripple*smoothstep(.39,.51,b+a*.33);
@@ -83,7 +84,7 @@ export function weather(sky, sea, random) {
    shore=min(shore,coast(p,vec2(0.,-40.),vec2(17.5,7.)));
    float line=shore+.49*a+.23*b+.18*sin(t*3.1+p.x*.64+p.y*.72);
    float crest=(1.-smoothstep(.065,.42,abs(line-1.18)))*smoothstep(-.22,.2,a+b);
-   c=mix(c,vec3(.12,.69,.59),.38*(1.-smoothstep(0.,3.,line)));
+   c=mix(c,vec3(.16,.5,.46),.38*(1.-smoothstep(0.,3.,line)));
    c=mix(c,vec3(.82,.98,.96),.78*crest);
    c*=.58+.42*smoothstep(.15,1.02,line);
  }
@@ -125,6 +126,7 @@ export function weather(sky, sea, random) {
    c+=vec3(1.,.47,.12)*(.08+dusk*.6+night)*pow(max(0.,gleam),32.)/(1.+dot(delta,delta)*.28);
  }
  gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`;
 }
@@ -179,8 +181,11 @@ export function lanterns(scene, texture) {
     depthWrite: false,
     opacity: 0.19,
   });
+  // Smooth panes pick up the sky cube map by day and lamplight at dusk.
   const glass = new T.MeshStandardMaterial({
-    color: 0x588594,
+    color: 0x2b3a42,
+    roughness: 0.1,
+    envMapIntensity: 0.85,
     emissive: 0xffaf51,
     emissiveIntensity: 0.035,
   });

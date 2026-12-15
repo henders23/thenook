@@ -34,12 +34,22 @@ import { furnish } from "./interiors.js";
 import { weather, garden, lanterns } from "./atmosphere.js";
 import * as T from "three";
 import items from "./items.json";
+import { districts, organise } from "./districts.js";
+import { wayfinding } from "./wayfinding.js";
+import { grade } from "./palette.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(65, 1, 0.06, 270);
 const quality = graphics(),
   visibilitySet = visibility();
+const { shelves, home: homes, order, featured } = organise(items);
+// Plaque wording under each painted building name.
+const plaques = {
+  ...Object.fromEntries(districts.map((d) => [d.place, d.plaque])),
+  "Smuggler’s Rest": districts.find((d) => d.place === "Inn").plaque,
+  "Curious Shop": "Start here · Paul’s picks",
+};
 let renderer;
 try {
   renderer = new T.WebGLRenderer({ canvas, antialias: quality.level > 0 });
@@ -49,7 +59,14 @@ try {
     "This browser could not start WebGL 2. You can still explore the full collection below.",
   );
 }
-if (renderer) runVillage();
+// A filmic curve rolls off highlights and tempers saturated paint, so stone,
+// slate and timber read as materials, not flat colour.
+const filmic = T.ACESFilmicToneMapping;
+if (renderer) {
+  renderer.toneMapping = filmic;
+  renderer.toneMappingExposure = 0.94;
+  runVillage();
+}
 function runVillage() {
   let ended = false;
   canvas.addEventListener("webglcontextlost", () => {
@@ -120,6 +137,29 @@ function runVillage() {
   sea.position.y = -0.83;
   scene.add(sea);
   weather(sky, sea, rand);
+  // Image-based light sampled from the sky itself. One small cube map per
+  // time of day, built on first use. Light mode keeps the plain sky fill.
+  const pmrem = new T.PMREMGenerator(renderer),
+    skyOnly = new T.Scene(),
+    skyBoxes = [];
+  skyOnly.add(new T.Mesh(sky.geometry, sky.material));
+  // A dull floor under the dome stands in for stone and water, so eaves and
+  // undersides receive less light than walls facing the sky.
+  const floor = new T.Mesh(
+    new T.CircleGeometry(214, 24).rotateX(-pi / 2),
+    new T.MeshBasicMaterial({ color: 0x5d564b }),
+  );
+  floor.position.y = -6;
+  skyOnly.add(floor);
+  function skylight(phase) {
+    if (quality.level === 0) {
+      scene.environment = null;
+      return false;
+    }
+    skyBoxes[phase] ??= pmrem.fromScene(skyOnly, 0.05, 1, 400).texture;
+    scene.environment = skyBoxes[phase];
+    return true;
+  }
   function texture(draw) {
     const c = document.createElement("canvas");
     c.width = c.height = 512;
@@ -150,9 +190,20 @@ function runVillage() {
   rocks.bumpScale = 0.012;
 
   const ridge = (z) => 1.45 * T.MathUtils.smoothstep(-z, 35, 37);
+  // Shade shrubs and flower heads as soft masses, not cut gems.
+  function rounded(geo) {
+    const at = geo.attributes.position,
+      n = geo.attributes.normal,
+      v = new V();
+    for (let i = 0; i < at.count; i++) {
+      v.fromBufferAttribute(at, i).normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+    return geo;
+  }
   const boxGeo = new T.BoxGeometry(),
     roundGeo = new T.CylinderGeometry(0.5, 0.5, 1, 16),
-    leafGeo = new T.IcosahedronGeometry(0.57),
+    leafGeo = rounded(new T.IcosahedronGeometry(0.57)),
     coneGeo = new T.ConeGeometry(0.5, 1, 12),
     ballGeo = new T.SphereGeometry(0.5, 24, 16);
   const groups = new Map(),
@@ -183,7 +234,7 @@ function runVillage() {
     ) {
       mat = lights.glass;
       col = 0xffffff;
-    }
+    } else if (mat !== glow) col = grade(col);
     let o = new T.Mesh(geo, mat);
     o.position.set(x, y + (root === scene ? ridge(z) : 0), z);
     o.rotation.set(rx, ry, rz, "YXZ");
@@ -232,23 +283,29 @@ function runVillage() {
     }
     groups.clear();
   }
-  function sign(x, y, z, title, w = 2, angle = 0) {
+  function sign(x, y, z, title, w = 2, angle = 0, plaque = "") {
+    const tall = plaque ? 192 : 128;
     let map = texture((g) => {
-      g.canvas.height = 128;
-      g.scale(1, 0.25);
-      g.fillStyle = "#184743";
-      g.fillRect(0, 0, 512, 512);
-      g.strokeStyle = "#e7c782";
-      g.lineWidth = 9;
-      g.strokeRect(10, 20, 492, 472);
-      g.scale(1, 4);
-      g.fillStyle = "#fff4cf";
+      g.canvas.height = tall;
+      g.fillStyle = "#1d3b38";
+      g.fillRect(0, 0, 512, tall);
+      g.strokeStyle = "#cdb078";
+      g.lineWidth = 5;
+      g.strokeRect(9, 9, 494, tall - 18);
+      g.fillStyle = "#f4ead0";
       g.textAlign = "center";
       g.font = "bold 54px Georgia";
-      g.fillText(title, 256, 81, 453);
+      g.fillText(title, 256, plaque ? 76 : 81, 453);
+      if (plaque) {
+        g.fillStyle = "#cdb078";
+        g.fillRect(150, 100, 212, 2);
+        g.fillStyle = "#e6d6ae";
+        g.font = "600 31px system-ui, sans-serif";
+        g.fillText(plaque, 256, 148, 462);
+      }
     });
     let m = new T.Mesh(
-      new T.PlaneGeometry(w, w / 4),
+      new T.PlaneGeometry(w, (w * tall) / 512),
       new T.MeshBasicMaterial({ map }),
     );
     m.position.set(x, y + ridge(z), z);
@@ -264,6 +321,19 @@ function runVillage() {
   function zone(x, z, label, run, r = 2.6) {
     zones.push({ x, z, label, run, r });
   }
+  const places = [
+    ["South jetty", 0, 8],
+    ["Schoolhouse", -6, -4],
+    ["Workshop", 6, -4],
+    ["Shop", -7, -14],
+    ["Shipyard", -18, -14],
+    ["Inn", 28, -18],
+    ["Institute", 0, -25],
+    ["Old Fort", -14, -36.94],
+    ["Orchard", -1, -37],
+    ["Lighthouse", 12, -36],
+    ["Paul’s Study", 9, -17.65],
+  ];
   // Stone quays, timber landing and pub bridge
   const land = [
     [0, -9, 23, 18],
@@ -374,21 +444,40 @@ function runVillage() {
   const coastQuality = distantCoast(scene, rand);
   yacht({ box, cyl, shape, ballGeo, solid, teal, brown, cream });
   function pot(x, z) {
-    cyl(x, 0.27, z, 0.56, 0.54, 0.56, 0xb55931);
-    cyl(x, 0.51, z, 0.64, 0.1, 0.64, 0xdf8553);
-    for (let j = 0; j < 16; j++) {
-      let u = x + rand() * 0.6 - 0.3,
-        v = z + rand() * 0.6 - 0.3;
-      leaf(u, 0.75, v, 0.25, 0.6, 0.24, 0x57763e, solid, rand() - 0.5);
-      leaf(
+    cyl(x, 0.27, z, 0.56, 0.54, 0.56, 0xa0553a);
+    cyl(x, 0.51, z, 0.64, 0.1, 0.64, 0xb9714f);
+    cyl(x, 0.555, z, 0.52, 0.03, 0.52, 0x3a2c22);
+    // A mound of leaf sprays with small blooms, in place of single blobs.
+    const bloom = pick([0xf0a45c, 0xd9577d, 0xf3e6d2, 0xb98fd0]);
+    for (let j = 0; j < 14; j++) {
+      const a = rand() * pi * 2,
+        r = rand() * 0.27,
+        u = x + cos(a) * r,
+        v = z + sin(a) * r;
+      shape(
+        sprig,
         u,
-        1 + rand() * 0.2,
+        0.78 + rand() * 0.16,
         v,
-        0.18,
-        0.17,
-        0.2,
-        pick([0xffb24c, 0xeb4779, 0xffece0]),
+        0.62,
+        0.58,
+        1,
+        pick([0x4f6b35, 0x5d7a3c, 0x6f8a47]),
+        foliage,
+        rand() - 0.5,
+        rand() * pi,
+        rand() * 0.5 - 0.25,
       );
+      if (j < 9)
+        leaf(
+          x + cos(a) * (r + 0.07),
+          0.93 + rand() * 0.2,
+          z + sin(a) * (r + 0.07),
+          0.085,
+          0.07,
+          0.085,
+          rand() < 0.75 ? bloom : 0xf3e6d2,
+        );
     }
     block(x, z, 0.47, 0.47);
   }
@@ -705,6 +794,8 @@ function runVillage() {
             : f + 0.29,
         name,
         Math.min(w * 0.55, 3),
+        0,
+        plaques[name],
       );
     // Glazed back windows and chimney stacks visible from the lighthouse
     if (name !== "Institute") {
@@ -1056,7 +1147,7 @@ function runVillage() {
     zone(x, z, "Play " + items[id].title, () => detail(id), 2.3);
   }
   // Keep the two game stands to either side of the central gate.
-  sign(-14, 1.64, -40.11, "Strategy room", 1.84);
+  sign(-14, 1.7, -40.11, "Old Fort", 1.84, 0, plaques["Old Fort"]);
 
   for (const side of [-1, 1]) {
     box(-14 + side * 0.994, 1.25, -40.31, 0.183, 2.52, 0.32, cream, brick);
@@ -1148,6 +1239,8 @@ function runVillage() {
     brick,
     items,
     rand,
+    shelves,
+    featured,
   });
   // Copper lantern atop the institute, window arcade and clock
   cyl(0, 11.12, -32, 1.02, 0.56, 1.02, 0x37554b);
@@ -1233,6 +1326,7 @@ function runVillage() {
     show,
     directory,
     items,
+    shelves,
   });
   const lightSites = [
     [8.2, -20.18],
@@ -1330,6 +1424,20 @@ function runVillage() {
   );
   rooms(scene, visibilitySet, texture, block, zone, () => preview(6));
   sign(-4.37, 0.717, -9.19, "Analytica", 1.08);
+  wayfinding({
+    scene,
+    cyl,
+    box,
+    shape,
+    ballGeo,
+    block,
+    zone,
+    ridge,
+    places,
+    land,
+    timber,
+    openMap: () => $("travel").click(),
+  });
   const warmth = contactShadows(
     walls,
     [timber, paving, brick],
@@ -1375,27 +1483,11 @@ function runVillage() {
     goal = null;
     seated = true;
   }
-  const places = [
-    ["South jetty", 0, 8],
-    ["Schoolhouse", -6, -4],
-    ["Workshop", 6, -4],
-    ["Shop", -7, -14],
-    ["Shipyard", -18, -14],
-    ["Inn", 28, -18],
-    ["Institute", 0, -25],
-    ["Old Fort", -14, -36.94],
-    ["Orchard", -1, -37],
-    ["Lighthouse", 12, -36],
-    ["Paul’s Study", 9, -17.65],
-  ];
-  const shelves = {
-    Schoolhouse: [0, 1, 2, 3, 4, 5, 6, 28, 29, 30],
-    Institute: [7, 8, 9, 10, 11, 12],
-    Shipyard: [13, 14, 15, 16, 17, 18, 19],
-    "Old Fort": [20, 21],
-    Inn: [22, 23, 24, 25],
-    Workshop: [26, 27],
-  };
+  const placeOf = (name) => places.find(([n]) => n === name);
+  function goTo(name) {
+    const [, x, z] = placeOf(name);
+    arrive(x, z);
+  }
   const stories = village({
     scene,
     texture,
@@ -1464,11 +1556,19 @@ function runVillage() {
     panel.showModal();
     panel.scrollTop = 0;
   }
-  function directory(name = "All projects", ids = items.map((_, i) => i)) {
+  const dot = (d) => '<i class="dot" style="background:' + d.hue + '"></i>';
+  const the = (name) => (name.startsWith("Paul") ? name : "the " + name);
+  // Long mixed lists are grouped by the building each project lives in.
+  function directory(name = "All projects", ids = order) {
     const available = ids.filter((i) => demos[i]);
+    const mixed = new Set(ids.map((i) => homes[i])).size > 1;
+    const grouped = mixed && ids.length > 8;
     show(
       name,
-      '<input id="search" placeholder="Search projects" aria-label="Search projects">' +
+      (grouped
+        ? '<p class="lede">Every project has one home in the village. Choose a project to read more, or a building to walk there.</p>'
+        : "") +
+        '<input id="search" placeholder="Search projects or places" aria-label="Search projects or places">' +
         (available.length
           ? '<button id="sampleFilter" aria-pressed="false">Try here · ' +
             available.length +
@@ -1487,43 +1587,71 @@ function runVillage() {
         filter.setAttribute("aria-pressed", filtered);
         list();
       };
+    const entry = (i) =>
+      '<button data-id="' +
+      i +
+      '">' +
+      items[i].title +
+      "<small>" +
+      items[i].tag +
+      (mixed && !grouped ? " · " + homes[i].place : "") +
+      "</small></button>";
     function list() {
       let q = $("search").value.toLowerCase();
+      const hits = (filtered ? available : ids).filter((i) =>
+        [items[i].title, items[i].tag, homes[i].place, homes[i].theme]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      );
       $("results").innerHTML =
-        (filtered ? available : ids)
-          .filter((i) =>
-            [items[i].title, items[i].tag].join(" ").toLowerCase().includes(q),
-          )
-          .map(
-            (i) =>
-              '<button data-id="' +
-              i +
-              '">' +
-              items[i].title +
-              "<small>" +
-              items[i].tag +
-              "</small></button>",
-          )
-          .join("") || "<p>No matching projects.</p>";
+        (grouped
+          ? districts
+              .map((d) => {
+                const group = hits.filter((i) => homes[i] === d);
+                return group.length
+                  ? '<section><h3><button class="go" data-go="' +
+                      d.place +
+                      '" aria-label="Go to ' +
+                      the(d.place) +
+                      '">Go there →</button>' +
+                      dot(d) +
+                      d.place +
+                      "<small>" +
+                      d.theme +
+                      "</small></h3>" +
+                      group.map(entry).join("") +
+                      "</section>"
+                  : "";
+              })
+              .join("")
+          : hits.map(entry).join("")) || "<p>No matching projects.</p>";
     }
     list();
     $("search").oninput = list;
     $("results").onclick = (e) => {
       let b = e.target.closest("button");
-      if (b) {
-        if (filtered) preview(+b.dataset.id);
-        else detail(+b.dataset.id, () => directory(name, ids));
-      }
+      if (!b) return;
+      if (b.dataset.go) goTo(b.dataset.go);
+      else if (filtered) preview(+b.dataset.id);
+      else detail(+b.dataset.id, () => directory(name, ids));
     };
   }
   function detail(i, back = () => directory()) {
-    let a = items[i];
+    let a = items[i],
+      d = homes[i];
     show(
       a.title,
       "<small>" +
         a.tag +
         "</small><p>" +
         a.desc +
+        '</p><p class="where">' +
+        dot(d) +
+        "Found in " +
+        the(d.place) +
+        " · " +
+        d.theme +
         "</p>" +
         (demos[i] ? '<button id="try">' + demos[i] + "</button>" : "") +
         (a.url
@@ -1533,30 +1661,121 @@ function runVillage() {
             a.title +
             " ↗</a>"
           : "<p>In development · Preview only</p>") +
-        '<button id="back">Browse projects</button>',
+        '<div class="pair"><button id="walk">Take me to ' +
+        the(d.place) +
+        '</button><button id="point">Point the way</button></div><button id="back">Browse projects</button>',
     );
     if (demos[i]) $("try").onclick = () => preview(i);
+    $("walk").onclick = () => goTo(d.place);
+    $("point").onclick = () => pointTo(d.place);
     $("back").onclick = back;
   }
   $("close").onclick = () => panel.close();
   $("book").onclick = () => directory();
+  const districtAt = (name) => districts.find((d) => d.place === name);
+  // Heading strip: a numbered pin for every place ahead of the visitor, in
+  // the same colours as the map. Rebuilt only when position or heading moves.
+  const compass = $("compass"),
+    reading = document.createElement("b"),
+    span = 1.05;
+  const pins = places.map(([name], i) => {
+    const pin = document.createElement("i");
+    pin.textContent = i + 1;
+    pin.style.background = districtAt(name)?.hue || "#28302f";
+    compass.append(pin);
+    return pin;
+  });
+  const north = document.createElement("u");
+  north.textContent = "N";
+  compass.append(north, reading);
+  let heading = "",
+    target = null;
+  function pointTo(name) {
+    target = places.findIndex(([n]) => n === name);
+    heading = "";
+    panel.close();
+  }
+  function updateCompass(hide) {
+    if (compass.hidden !== hide) compass.hidden = hide;
+    if (hide) return;
+    const key = [
+      Math.round(p.x * 2),
+      Math.round(p.z * 2),
+      Math.round(yaw * 50),
+      target,
+      compass.clientWidth,
+    ].join();
+    if (key === heading) return;
+    heading = key;
+    const half = compass.clientWidth / 2 - 16,
+      c = cos(yaw),
+      n = sin(yaw);
+    let best = null,
+      narrow = 0.16,
+      range = 0;
+    const bearing = (dx, dz) => Math.atan2(dx * c - dz * n, -dx * n - dz * c);
+    places.forEach(([, x, z], i) => {
+      const dx = x - p.x,
+        dz = z - p.z,
+        dist = Math.hypot(dx, dz),
+        a = bearing(dx, dz),
+        aimed = i === target;
+      if (aimed && dist < 3.5) target = null;
+      const on = dist > 3 && (aimed || Math.abs(a) < span);
+      pins[i].hidden = !on;
+      if (!on) return;
+      pins[i].className = aimed ? "aim" : "";
+      pins[i].style.transform =
+        "translateX(" +
+        T.MathUtils.clamp(a / span, -1, 1) * half +
+        "px) scale(" +
+        (aimed ? 1.15 : dist < 14 ? 1 : 0.82) +
+        ")";
+      if (aimed ? true : target === null && Math.abs(a) < narrow) {
+        if (!aimed) narrow = Math.abs(a);
+        best = i;
+        range = dist;
+      }
+    });
+    const up = bearing(0, -1);
+    north.hidden = Math.abs(up) > span;
+    north.style.transform = "translateX(" + (up / span) * half + "px)";
+    reading.textContent =
+      best === null
+        ? ""
+        : (best === target ? "→ " : "") +
+          places[best][0] +
+          " · " +
+          Math.round(range) +
+          " m";
+  }
   $("travel").onclick = () => {
     show(
       "Village map",
-      '<div id="plan"></div><div id="stops">' +
+      '<div id="plan"></div><p class="lede">Coloured pins hold projects. Dark pins are places to visit.</p><div id="stops">' +
         places
-          .map(
-            ([name], i) =>
+          .map(([name], i) => {
+            const d = districtAt(name);
+            return (
               '<button aria-label="' +
               name +
+              (d ? ", " + d.theme : "") +
               '" data-stop="' +
               i +
-              '"><b>' +
+              '"><b' +
+              (d ? ' style="background:' + d.hue + '"' : "") +
+              ">" +
               (i + 1) +
-              "</b>" +
+              "</b><span>" +
               name +
-              "</button>",
-          )
+              (d
+                ? "<small>" + d.plaque + " · " + d.projects.length + "</small>"
+                : name === "Shop"
+                  ? "<small>Paul’s picks · start here</small>"
+                  : "") +
+              "</span></button>"
+            );
+          })
           .join("") +
         '</div><button id="express">Go straight to the balcony ↑</button><button id="post">' +
         stories.label() +
@@ -1564,7 +1783,15 @@ function runVillage() {
     );
     $("replay").onclick = voyage.play;
     $("post").onclick = stories.journal;
-    $("plan").append(islandMap(places, p, land, yaw));
+    $("plan").append(
+      islandMap(
+        places,
+        p,
+        land,
+        yaw,
+        places.map(([name]) => districtAt(name)?.hue),
+      ),
+    );
     content
       .querySelectorAll("[data-stop]")
       .forEach(
@@ -1572,11 +1799,15 @@ function runVillage() {
       );
     $("express").onclick = () => startClimb(1);
   };
+  let phaseNow = 1;
   function setLighting(phase) {
+    phaseNow = phase;
     dusk = phase === 1;
     night = phase === 2;
     warmth.value = night ? 0.97 : dusk ? 0.31 : 0;
     sky.material.uniforms.dusk.value = sea.material.uniforms.dusk.value = +dusk;
+    sky.material.uniforms.night.value = sea.material.uniforms.night.value =
+      +night;
     const direction = night
       ? [-0.32, 0.475, -0.82]
       : dusk
@@ -1587,17 +1818,17 @@ function runVillage() {
       .normalize()
       .multiplyScalar(48)
       .add(sun.target.position);
-    skyLight.color.set(night ? 0x8399e0 : dusk ? 0xffddd0 : 0xc8e5ff);
-    skyLight.groundColor.set(night ? 0x625b81 : dusk ? 0xe6af91 : 0xfad6a2);
-    scene.fog.density = night ? 0.013 : dusk ? 0.009 : 0.0075;
+    // With the sky cube map lit, the hemisphere only lifts the deepest shade.
+    const lit = skylight(phase);
+    scene.environmentIntensity = night ? 0.55 : dusk ? 0.8 : 0.95;
+    skyLight.color.set(night ? 0x8399e0 : dusk ? 0xffddd0 : 0xd4e6f5);
+    skyLight.groundColor.set(night ? 0x625b81 : dusk ? 0xd9a88e : 0xcbb692);
+    skyLight.intensity = (night ? 0.74 : dusk ? 1.04 : 1.23) * (lit ? 0.6 : 1);
+    scene.fog.density = night ? 0.013 : dusk ? 0.009 : 0.0068;
     renderer.shadowMap.needsUpdate = true;
-
-    sky.material.uniforms.night.value = sea.material.uniforms.night.value =
-      +night;
-    sun.intensity = night ? 0.85 : dusk ? 2.41 : 2.7;
-    sun.color.set(night ? 0x779aff : dusk ? 0xffa15c : 0xffe1ae);
-    skyLight.intensity = night ? 0.74 : dusk ? 1.04 : 1.23;
-    scene.fog.color.set(night ? 0x12233e : dusk ? 0xff9c66 : 0xffebd4);
+    sun.intensity = night ? 0.9 : dusk ? 3.3 : 3.6;
+    sun.color.set(night ? 0x8aa6ff : dusk ? 0xffa262 : 0xfff0d6);
+    scene.fog.color.set(night ? 0x12233e : dusk ? 0xf0a076 : 0xdfe6e6);
     $("light").textContent = night ? "☀" : dusk ? "☾" : "◒";
     $("light").title = $("light").ariaLabel = night
       ? "Switch to daylight"
@@ -1616,7 +1847,8 @@ function runVillage() {
       zone(x, z - 1.1, "Enter strategy room", inspectFort, 3.45);
       continue;
     }
-    if (!shelves[name] || name === "Workshop") continue;
+    if (!shelves[name] || name === "Workshop" || name === "Paul’s Study")
+      continue;
     zone(
       x,
       z - 1.1,
@@ -1729,7 +1961,7 @@ function runVillage() {
     -7,
     -15.7,
     "Shop · Featured projects",
-    () => directory("Featured projects", [0, 2, 6, 8, 13, 30]),
+    () => directory("Paul’s picks", featured),
     3.4,
   );
   zone(-4, -6.6, "Try Speakathon", () => preview(2), 2.25);
@@ -1897,8 +2129,8 @@ function runVillage() {
         [0, 1.52, -28.8, 1.19, "Enter the Institute"],
         [-14, 3.08, -40.19, 1.03, "Enter strategy room"],
         [9, 1.15, -20.2, 0.52, "Read Paul’s notebook"],
-        [6.88, 1.95, -22.34, 1.03, "Browse teaching tools"],
-        [11.12, 1.95, -22.34, 1.03, "Browse creative tools"],
+        [6.88, 1.95, -22.34, 1.03, "Browse tools for tutors"],
+        [11.12, 1.95, -22.34, 1.03, "Open the village index"],
         [-4.37, 1.01, -9.7, 0.48, "Annotate the article"],
         [-4, 1.39, -6.74, 0.45, "Try Speakathon"],
         [-8, 1, -7, 0.65, "Open Draft Lab"],
@@ -2004,6 +2236,7 @@ function runVillage() {
       m.needsUpdate = true;
     }
     $("graphics").title = "Graphics · " + config.name;
+    setLighting(phaseNow);
   }
   configure();
   $("graphics").onclick = () => {
@@ -2053,7 +2286,8 @@ function runVillage() {
         panel.close();
       };
   };
-  let last = 0;
+  let last = 0,
+    free = null;
   function loop(t) {
     if (ended) return;
     if (quality.sample(t, panel.open || document.hidden)) configure();
@@ -2064,6 +2298,13 @@ function runVillage() {
     const frameTime = Math.max(0, (t - last) / 1000);
     const dt = Math.min(0.05, frameTime);
     last = t;
+    // The four dedicated rooms were lit for a linear display curve.
+    const indoors =
+      table.active || discovery.active || fort.active || dock.active;
+    renderer.toneMapping = indoors ? T.NoToneMapping : filmic;
+    updateCompass(
+      indoors || voyage.active || climb !== null || $("lesson").open,
+    );
     if (table.active) {
       table.render(renderer, dt);
       requestAnimationFrame(loop);
@@ -2120,6 +2361,11 @@ function runVillage() {
         (night ? 32 : dusk ? 18 : site.z < -19 ? 9 : 2) *
         (1 - T.MathUtils.smoothstep(site.distanceTo(p), 6, 14));
     });
+    if (free) {
+      p.set(free[0], free[1], free[2]);
+      yaw = free[3];
+      pitch = free[4];
+    }
     cam.rotation.set(pitch, yaw, 0, "YXZ");
     sky.position.copy(p);
     sea.material.uniforms.time.value = t * 0.0007;
@@ -2196,6 +2442,23 @@ function runVillage() {
     stories.finish(canvas);
     requestAnimationFrame(loop);
   }
+  // ?dev exposes a small handle for screenshots and frame-cost checks.
+  if (new URLSearchParams(location.search).has("dev"))
+    window.nook = {
+      renderer,
+      scene,
+      cam,
+      quality,
+      configure,
+      setLighting,
+      view(x, z, a = 0, b = -0.055, y) {
+        free = y === undefined ? null : [x, y, z, a, b];
+        if (!free) {
+          arrive(x, z, a);
+          pitch = b;
+        }
+      },
+    };
   Promise.all([ready, models.ready])
     .then(() => {
       if (voyage.first()) voyage.play();

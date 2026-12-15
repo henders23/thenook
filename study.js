@@ -19,6 +19,7 @@ export function study({
   show,
   directory,
   items,
+  shelves,
 }) {
   const oak = 0x78462e,
     brass = 0xdba852,
@@ -85,15 +86,17 @@ export function study({
         box(u, y + 0.115, -22.185, 0.104, 0.016, 0.019, brass);
       }
     }
-    sign(x, 2.178, -22.061, s < 0 ? "Teaching" : "Creative tools", 1.36);
+    // The left case holds this building's own projects. The right case is
+    // the index to every other building.
+    sign(x, 2.178, -22.061, s < 0 ? "For tutors" : "Whole collection", 1.36);
     zone(
       x,
       -21.79,
-      s < 0 ? "Browse teaching tools" : "Browse creative tools",
+      s < 0 ? "Browse tools for tutors" : "Open the village index",
       () =>
         s < 0
-          ? directory("Teaching and learning", [0, 1, 2, 3, 4, 6, 28, 29])
-          : directory("Making and exploring", [30, 5, 10, 11, 12]),
+          ? directory("For tutors and teachers", shelves["Paul’s Study"])
+          : directory(),
       1.85,
     );
   }
@@ -220,15 +223,11 @@ export function study({
         project.title +
         ' ↗</a><button id="turnPage">' +
         (i === 2 ? "Back to the first page" : "Next page →") +
-        '</button><button id="browseStudy">Browse both shelves</button>',
+        '</button><button id="browseStudy">Browse the whole collection</button>',
     );
     document.getElementById("turnPage").onclick = () =>
       read((i + 1) % notes.length);
-    document.getElementById("browseStudy").onclick = () =>
-      directory(
-        "Paul’s shelves",
-        [0, 1, 2, 3, 4, 6, 28, 29, 30, 5, 10, 11, 12],
-      );
+    document.getElementById("browseStudy").onclick = () => directory();
   }
   zone(9, -19.64, "Read Paul’s notebook", () => read(0), 2.67);
 }

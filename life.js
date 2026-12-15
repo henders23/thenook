@@ -1,4 +1,5 @@
 import * as T from "three";
+import { grade } from "./palette.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // Merge rigid parts, keeping the animated joints separate.
@@ -11,7 +12,7 @@ export function assemble(parent) {
     geometry.rotateY(ry);
     geometry.translate(x, y, z);
     const count = geometry.attributes.position.count;
-    const c = new T.Color(col),
+    const c = new T.Color(grade(col)),
       rgb = new Float32Array(count * 3);
     for (let j = 0; j < count; j++) c.toArray(rgb, j * 3);
     geometry.setAttribute("color", new T.BufferAttribute(rgb, 3));

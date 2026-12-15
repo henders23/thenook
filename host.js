@@ -19,7 +19,7 @@ export function host({
     [
       10,
       "Paul’s Study",
-      "Come in and open the notebook on my desk. The shelves on either side of my portrait hold teaching tools and creative projects.",
+      "Come in and open the notebook on my desk. The left bookcase holds my tools for tutors and teachers. The right one is an index to everything in the village.",
     ],
     [
       1,

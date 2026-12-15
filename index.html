@@ -1174,6 +1174,155 @@
     #march:disabled {
       opacity: 0.6;
     }
+    #compass {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      width: min(430px, 34vw);
+      height: 46px;
+      margin-left: max(-215px, -17vw);
+      pointer-events: none;
+      text-align: center;
+    }
+    #compass::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 12px;
+      height: 2px;
+      background: linear-gradient(90deg, #fff0, #fffc 18%, #fffc 82%, #fff0);
+      box-shadow: 0 1px 3px #0006;
+    }
+    #compass i,
+    #compass u {
+      position: absolute;
+      left: 50%;
+      top: 2px;
+      width: 22px;
+      height: 22px;
+      margin-left: -11px;
+      border-radius: 50%;
+      border: 1.5px solid #fff7e1;
+      font: 700 11px/19px system-ui;
+      color: #fff;
+      box-shadow: 0 1px 4px #0007;
+      will-change: transform;
+    }
+    #compass u {
+      background: none;
+      border: none;
+      box-shadow: none;
+      text-decoration: none;
+      top: -9px;
+      font-size: 10px;
+      text-shadow: 0 1px 3px #000;
+      opacity: 0.85;
+    }
+    #compass i.aim {
+      outline: 3px solid #ffd27a;
+      z-index: 1;
+    }
+    #compass b {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 28px;
+      font: 600 12px system-ui;
+      letter-spacing: 0.3px;
+      text-shadow:
+        0 1px 3px #062a2c,
+        0 0 9px #0629;
+      white-space: nowrap;
+    }
+    body.sailing #compass {
+      display: none;
+    }
+    @media (max-width: 1180px) {
+      #compass {
+        top: 76px;
+        width: min(330px, 78vw);
+        margin-left: max(-165px, -39vw);
+      }
+    }
+    @media (pointer: coarse), (max-width: 720px) {
+      #compass {
+        top: 116px;
+      }
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+    }
+    .pair button {
+      margin: 0;
+    }
+    #point {
+      background: #eedbb3;
+      color: #183c36;
+      box-shadow: none;
+    }
+    .dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 8px;
+      box-shadow: 0 0 0 2px #fff8;
+    }
+    .lede {
+      font-size: 13.5px;
+      margin: 4px 0 12px;
+      opacity: 0.85;
+    }
+    .where {
+      font-size: 13.5px;
+      background: #eee5cf;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    #results section {
+      margin-top: 16px;
+    }
+    #results h3 {
+      font: 700 17px Georgia;
+      margin: 0 0 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #163e3c33;
+    }
+    #results h3 small {
+      font: 500 12px system-ui;
+      letter-spacing: 0;
+      text-transform: none;
+      margin: 3px 0 0 19px;
+      opacity: 0.8;
+    }
+    #results .go {
+      float: right;
+      width: auto;
+      margin: 0 0 0 8px;
+      padding: 6px 11px;
+      font: 600 12px system-ui;
+      background: #eedbb3;
+      color: #183c36;
+      box-shadow: none;
+      border-radius: 20px;
+    }
+    #results .go:hover,
+    #results .go:focus {
+      background: #e2c88f;
+    }
+    #stops small {
+      font: 500 10.5px system-ui;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: 0.75;
+    }
+    #stops span {
+      text-align: left;
+      line-height: 1.2;
+    }
     @media (max-height: 550px) {
       #lesson .bar {
         position: static;
@@ -1189,6 +1338,7 @@
       ><button id="next" aria-label="Next landmark">›</button>
     </div>
   </div>
+  <div id="compass" aria-hidden="true" hidden></div>
   <header>
     <div class="brand">The Nook<small id="place">South jetty</small></div>
     <nav>

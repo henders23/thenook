@@ -11,7 +11,7 @@ Use Node 22 or newer. Run `npm ci` and `npm run dev`, then open the local addres
 - Walk with WASD, or use up/down and turn with left/right. Hold Shift to move faster. Drag to look. Tap the ground to move in a straight line until blocked.
 - On touchscreens use the lower-left joystick and drag elsewhere to look.
 - E or the action button interacts with nearby exhibits. Tap the microphone, draft, chalkboard or model directly when close.
-- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) searches all 31 entries. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles music and the speaker toggles village sounds. Use the gear icon for separate volume controls.
+- Map (M) shows your position and heading. Select a numbered pin or use the buttons below the map to jump to a landmark. Projects (G) lists all 31 entries under the building each one lives in, and searches by project, tag or place. Escape closes a panel. The village opens at sunset. The light button cycles through night, day and sunset. The music note toggles music and the speaker toggles village sounds. Use the gear icon for separate volume controls.
 
 On your first visit, a short boat ride takes you to the jetty. Skip it with Escape or Skip. Reduced motion bypasses the automatic ride. Choose Replay the boat arrival on the map to watch again.
 
@@ -45,7 +45,7 @@ The hall shares the village renderer and builds each model on its first visit. T
 
 ## Paul’s Study and the Old Fort
 
-Walk into the house across from the shop or choose Paul’s Study on the map. Tap the notebook to turn through three short entries, or walk to the bookcases for teaching and creative projects. Both stops are on Paul’s tour.
+Walk into the house across from the shop or choose Paul’s Study on the map. Tap the notebook to turn through three short entries. The left bookcase holds the tools for tutors and teachers. The right one opens the whole collection. Both stops are on Paul’s tour.
 
 At the Old Fort, use the central doors to enter the strategy room. Drag or use the left and right arrow keys to rotate the kingdom. Select the blue castle for Banners of Caldris, the regiments for Fantasy Battle or the frontier keep for an Iron Price preview. Kingdom restores the full view. Escape and the Old Fort button return to the gate.
 
@@ -66,6 +66,32 @@ On the balcony, choose Telescope & descent. The telescope has free look and four
 ## Scope
 
 The school, workshop, shipyard, shop and inn have walk-in interiors. Each of the seven shipyard plinths leads to a different space game. The inn has a game directory inside and four outdoor tables. The shop features existing projects. The Institute opens a separate exhibition hall. The fort opens a separate interactive tabletop. The lighthouse has a guided stair climb and an optional direct jump to its viewing gallery. Paul, the oak and two spacecraft use original GLB models. Pip is built in code. There is no checkout, shared village session or continuous follow-the-guide walk.
+
+## Finding things
+
+Every project has one home. `districts.js` is the single list: seven buildings, a theme for each, and the projects inside in display order. The Projects directory, the map legend, the guide, the building plaques, the fingerposts and the village board all read it, so a project is in the same place however a visitor looks for it. Run `node --test` after editing; `districts.test.js` fails if a project has no home or two.
+
+| Building | Holds |
+| --- | --- |
+| Schoolhouse | Academic writing, reading and speaking |
+| Workshop | Prototypes still in development (no public link yet) |
+| Paul’s Study | Tools for tutors and teachers |
+| Shipyard | Space games |
+| Institute | Subject learning in science, history and health |
+| Inn | Multiplayer classroom games |
+| Old Fort | Strategy and fantasy games |
+
+The Curious Shop is a sampler of six picks (`featured` in `districts.js`). Each pick still shows its real home.
+
+- The heading strip at the top shows a numbered pin for each place ahead of you, in the map’s colours, and names the one you are facing with its distance.
+- A project’s page says where it lives. **Take me to…** jumps to the door. **Point the way** pins that building on the heading strip until you arrive.
+- `wayfinding.js` builds the five fingerposts and the village board at the landing. All arms share one texture atlas and one mesh. Arms point along the walking route. Edit the `posts` list to move or relabel them.
+
+## Look and lighting
+
+The village renders through an ACES filmic curve (`filmic` in `main.js`). `palette.js` grades every painted colour toward weathered paint and stone; pass new colours through `grade()` if you build meshes outside `shape()` or `assemble()`. Balanced and High light the scene from a small cube map baked from the sky shader for each time of day, which also gives the window glass its reflections. Light skips the cube map and keeps the plain sky fill. The four dedicated rooms keep their original linear look.
+
+Append `?dev` to the address for a `window.nook` handle (`view`, `setLighting`, `renderer.info`) used for screenshots and draw-call checks.
 
 ## Scene modules
 

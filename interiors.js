@@ -16,6 +16,8 @@ export function furnish({
   brick,
   items,
   rand,
+  shelves,
+  featured,
 }) {
   const iron = 0x243a40,
     oak = 0x8f5533,
@@ -95,7 +97,7 @@ export function furnish({
     -7,
     -21.34,
     "Explore the bookshelves",
-    () => directory("Featured projects", [0, 2, 6, 8, 13, 30]),
+    () => directory("Paul’s picks", featured),
     1.8,
   );
   // Inn fireplace, tiled hearth, wine rack and serving counter
@@ -138,7 +140,7 @@ export function furnish({
     28,
     -24.5,
     "Choose a table",
-    () => directory("At the inn", [22, 23, 24, 25]),
+    () => directory("At the inn", shelves.Inn),
     3.1,
   );
   // Suspended model and a row of seven individual collection stands
@@ -199,7 +201,7 @@ export function furnish({
     -18,
     -23,
     "Browse the fleet",
-    () => directory("Shipyard", [13, 14, 15, 16, 17, 18, 19]),
+    () => directory("Shipyard", shelves.Shipyard),
     3.4,
   );
   for (let j = -3; j <= 3; j++) {

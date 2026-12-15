@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 const { sin, cos, PI } = Math;
 
 // Generate each patch independently so changing grass density never moves
@@ -198,7 +199,7 @@ function meadow(scene, trees) {
     for (let j = 0; j < uv.count; j++)
       uv.setX(j, (i + 0.01 + uv.getX(j) * 0.98) / 4);
     const patch = new T.InstancedMesh(geo, material, i ? 188 : 820);
-    for (let j = 0; j < patch.count; ) {
+    for (let j = 0; j < patch.count;) {
       const x = rand() * 19.62 - 9.81,
         z = rand() * 9.57 - 46.8;
       if (clear(x, z) || (Math.abs(x + 1) < 1.52 && Math.abs(z + 40) < 0.93))
@@ -244,7 +245,14 @@ function coast(scene) {
     [-56, -55, 28, 16, 12],
     [74, -12, 15, 22, 9],
   ];
-  const pineGeo = new T.ConeGeometry(1, 1, 6);
+  // Three overlapping tiers give the far conifers a ragged outline.
+  const pineGeo = mergeGeometries(
+    [0, 1, 2].map((i) =>
+      new T.ConeGeometry(1 - i * 0.27, 0.52, 7)
+        .rotateY(i * 0.6)
+        .translate(0, -0.24 + i * 0.25, 0),
+    ),
+  );
   const pines = new T.InstancedMesh(
     pineGeo,
     new T.MeshLambertMaterial(),
@@ -260,10 +268,10 @@ function coast(scene) {
       [0.84, 0.21, 0xc8ac82],
       [0.8, 0.26, 0x867558],
       [0.765, 0.51, 0xceb48c],
-      [0.742, 0.53, 0x768047],
-      [0.51, 0.71, 0x4d733d],
-      [0.25, 0.91, 0x537142],
-      [0, 1, 0x607842],
+      [0.742, 0.53, 0x6f7550],
+      [0.51, 0.71, 0x4f6444],
+      [0.25, 0.91, 0x55663f],
+      [0, 1, 0x5f6c47],
     ];
     for (let j = 0; j < rings.length; j++)
       for (let i = 0; i < 40; i++) {
@@ -309,7 +317,7 @@ function coast(scene) {
           dummy.scale.set(1.53, height * 0.68, 1.55);
           dummy.updateMatrix();
           pines.setMatrixAt(count, dummy.matrix);
-          pines.setColorAt(count++, tint.set(i % 2 ? 0x244f39 : 0x385a33));
+          pines.setColorAt(count++, tint.set(i % 2 ? 0x26402f : 0x35492d));
         }
       }
   }
@@ -320,7 +328,7 @@ function coast(scene) {
   geo.computeVertexNormals();
   const islands = new T.Mesh(
     geo,
-    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    new T.MeshLambertMaterial({ vertexColors: true }),
   );
   scene.add(islands, pines);
 }

@@ -409,7 +409,7 @@ export function headland({
   tree(33, -19, 4.7);
 }
 
-export function islandMap(places, position, land, yaw) {
+export function islandMap(places, position, land, yaw, hues = []) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "-31 -51 70 67");
@@ -502,7 +502,9 @@ export function islandMap(places, position, land, yaw) {
       x +
       '" cy="' +
       z +
-      '" r="2.24" fill="#153f3d" stroke="#fff7e1" stroke-width=".32"/><text x="' +
+      '" r="2.24" fill="' +
+      (hues[i] || "#153f3d") +
+      '" stroke="#fff7e1" stroke-width=".32"/><text x="' +
       x +
       '" y="' +
       (z + 0.86) +
